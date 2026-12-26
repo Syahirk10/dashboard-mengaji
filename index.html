@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard guru mengaji</title>
+<meta name="claude:search" content="Mock up dashboard for a teacher of Quran reading (mengaji), in Malay, with a weekly evening timetable of 15-minute one-to-one classes. The teacher picks a day, marks attendance and fluent or repeat, and sets each student's stage in Iqra, Al-Quran or Tajwid. Deep turquoise with a mosque tile pattern.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600&family=Figtree:wght@400;500;600&family=Scheherazade+New:wght@500&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<aside>
+  <a class="brand" href="#dashboard"><span lang="ar" dir="rtl">اقرأ</span><b id="jenama"></b></a>
+  <nav aria-label="Menu utama" id="nav"></nav>
+</aside>
+
+<main>
+  <div id="view-dashboard">
+    <header>
+      <p>Assalamualaikum, cikgu</p>
+      <h1 id="tajuk"></h1>
+      <p id="ringkas"></p>
+      <p>Mock up. Rekod belum disimpan.</p>
+      <div id="minggu" role="group" aria-label="Pilih hari"></div>
+    </header>
+
+    <section class="kerja">
+      <div>
+        <div class="atas"><h2 id="tajuk-kelas">Kelas malam ini</h2><p id="kira-hadir"></p></div>
+        <ul id="slot"></ul>
+      </div>
+      <div id="murid"></div>
+    </section>
+
+    <section>
+      <h2>Kemajuan mengikut modul</h2>
+      <p id="belum"></p>
+      <div class="modul">
+        <article>
+          <h3>Iqra <small id="n-iqra"></small></h3>
+          <div class="buku" id="iqra" role="group" aria-label="Jilid Iqra"></div>
+          <p class="siapa" id="siapa-iqra" aria-live="polite"></p>
+        </article>
+        <article>
+          <h3>Al-Quran <small id="n-quran"></small></h3>
+          <div class="juzuk" id="quran" role="group" aria-label="Juzuk Al-Quran"></div>
+          <p class="siapa" id="siapa-quran" aria-live="polite"></p>
+        </article>
+        <article>
+          <h3>Tajwid <small id="n-tajwid"></small></h3>
+          <div class="topik" id="tajwid" role="group" aria-label="Topik Tajwid"></div>
+          <p class="siapa" id="siapa-tajwid" aria-live="polite"></p>
+        </article>
+      </div>
+    </section>
+
+    <section>
+      <h2>Bacaan yang perlu diulang</h2>
+      <ul id="ulang"></ul>
+    </section>
+  </div>
+
+  <div id="view-jadual" hidden>
+    <header class="pendek"><h1>Jadual mingguan</h1><p id="nota-jadual"></p></header>
+    <section>
+      <div id="tapis" role="group" aria-label="Tapis mengikut murid"></div>
+      <div id="grid"></div>
+    </section>
+  </div>
+
+  <div id="view-lain" hidden></div>
+
+  <footer>Mock up. Rekod kehadiran, bacaan dan tahap hilang apabila halaman dimuat semula.</footer>
+</main>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
