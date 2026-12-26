@@ -1,8 +1,26 @@
 # Kelas Ngaji Pwincess
 
-Mock up dashboard dan jadual untuk guru mengaji, dibina dengan HTML, CSS dan JavaScript.
+Dashboard dan jadual untuk guru mengaji, dibina dengan HTML, CSS dan JavaScript. Data boleh disimpan dalam Supabase.
 
-## Ubah, tambah atau padam kelas
+## Sambung ke pangkalan data Supabase
+
+1. Dalam Supabase, buka **SQL Editor**, tampal semua isi `database/1-sediakan.sql`, kemudian tekan **Run**. Hasil yang betul ialah 5 murid dan 15 kelas.
+2. Buka **Authentication**, **Users**, **Add user**, **Create new user**. Isi emel dan kata laluan guru.
+3. Kembali ke **SQL Editor**, tampal `database/2-daftar-guru.sql`, tukar emel di dalamnya, kemudian tekan **Run**. Ulang untuk setiap guru.
+4. Isi Project URL dan publishable key dalam `js/config.js`.
+
+Jangan sekali-kali letak secret key, kata laluan pangkalan data atau emel guru dalam repositori ini.
+
+| | Nama dan jadual | Tahap dan rekod bacaan |
+|---|---|---|
+| Pelawat | Lihat | Tidak nampak |
+| Guru berdaftar | Lihat, tambah, ubah, padam | Lihat, tambah, ubah, padam |
+
+Selepas disambungkan, murid dan kelas diubah melalui butang dalam laman. `js/data.js` hanya digunakan untuk nama kelas, nota jadual dan topik Tajwid.
+
+## Ubah kelas tanpa pangkalan data
+
+Bahagian ini hanya terpakai selagi `js/config.js` masih kosong.
 
 1. Buka fail `js/data.js`.
 2. Tekan ikon pensel (**Edit this file**).

@@ -6,6 +6,9 @@
 //  PADAM : buang satu baris penuh.
 //  UBAH  : tukar tulisan di antara tanda '...' sahaja.
 //
+//  Selepas js/config.js diisi, MURID dan JADUAL datang daripada
+//  Supabase, dan senarai di bawah tidak lagi digunakan.
+//
 //  Kekalkan tanda ' dan koma di hujung setiap baris.
 //  Waktu ditulis dalam format 24 jam: 19:45 ialah 7.45 malam.
 // ============================================================

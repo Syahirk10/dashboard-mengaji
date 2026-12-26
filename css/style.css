@@ -75,7 +75,7 @@ header.pendek{padding-bottom:32px}
 .masa{color:var(--lembut);font-weight:600;padding-bottom:8px}.masa span{padding-left:12px}
 .baris{border-top:1px solid var(--garis);padding:8px 0;min-height:76px}
 .baris h2{font-size:20px;grid-column:1}
-.baris button{grid-column:var(--k);grid-row:1;display:grid;padding:9px 12px;border-radius:8px;background:var(--w);color:#08272d}
+.baris button{grid-column:var(--k);grid-row:var(--b,1);display:grid;padding:9px 12px;border-radius:8px;background:var(--w);color:#08272d}
 .baris button:hover{box-shadow:0 0 0 2px var(--kuat)}
 .baris b{font:600 18px/1.3 "Reem Kufi",sans-serif}.baris time{font-size:14px}
 .baris p{color:var(--lembut);grid-column:2/-1;padding-left:12px}
@@ -108,14 +108,38 @@ h3 small{font:500 15px Figtree,sans-serif;color:var(--lembut)}
 #ulang span,.kosong{color:var(--lembut);font-size:15px}
 #ulang p{margin-top:6px}
 
-#view-lain{padding:clamp(32px,8vw,96px) clamp(16px,3.5vw,48px);display:grid;gap:16px;justify-items:start;max-width:640px}
+#view-lain,#muat{padding:clamp(32px,8vw,96px) clamp(16px,3.5vw,48px);display:grid;gap:16px;justify-items:start;max-width:640px}
 #masalah li{padding:8px 0;border-top:1px solid var(--garis)}
 footer{padding:20px clamp(16px,3.5vw,48px) 32px;color:var(--lembut);font-size:15px}
+
+/* Login dan borang guru */
+#akaun{width:100%;margin-top:16px;padding:0 12px;border-radius:8px;color:#fff;font-weight:500;box-shadow:inset 0 0 0 1.5px #ffffff59}
+#akaun:hover{background:#ffffff14}
+.kedua,.padam{padding:0 16px;border-radius:8px;font-weight:600;box-shadow:inset 0 0 0 1.5px var(--garis)}
+.kedua:hover{background:var(--panel)}
+.padam{color:var(--delima);margin-left:auto}.padam[data-pasti]{background:var(--delima);color:var(--atas-delima);box-shadow:none}
+button:disabled{opacity:.55;cursor:progress}
+.alat{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:20px}.alat p{color:var(--lembut)}
+#senarai{display:grid;gap:10px;max-width:720px}
+#senarai li:not(.kosong){display:flex;gap:12px;align-items:center;padding:10px 12px 10px 16px;border-radius:8px;background:var(--w);color:#08272d}
+#senarai div{flex:1}#senarai b{font:600 20px/1.3 "Reem Kufi",sans-serif;display:block;overflow-wrap:anywhere}#senarai span{font-size:15px}
+#senarai .kedua{box-shadow:inset 0 0 0 1.5px #08272d66}#senarai .kedua:hover{background:#ffffff80}
+dialog{width:min(440px,calc(100vw - 32px));border:0;border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#021b20b3}
+dialog form{display:grid;gap:6px}dialog h2{margin-bottom:8px}dialog label{font-weight:600;font-size:15px;margin-top:6px}
+dialog p{color:var(--lembut);font-size:15px}
+dialog input{font:inherit;width:100%;min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid #08272d66;background:#fff;color:#08272d;color-scheme:light}
+dialog input[type=color]{padding:4px}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dua label{display:block;margin-bottom:6px}
+#ralat{color:var(--delima);font-weight:500}
+.tindakan{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#nota{position:fixed;inset:auto 16px 84px;margin:auto;max-width:520px;z-index:6;padding:14px 18px;border-radius:8px;background:var(--delima);color:var(--atas-delima);font-weight:500}
 
 @media(max-width:1080px){.modul{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.modul article:last-child{grid-column:1/-1}}
 @media(max-width:900px){
   body{display:block;padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-  aside{position:static;height:auto;padding:8px 16px}
+  aside{position:static;height:auto;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #akaun{width:auto;margin:0;flex:none}
   .brand{display:flex;align-items:center;gap:12px;padding:0}.brand span{font-size:30px}
   nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--nila2);grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
   nav a{flex-direction:column;justify-content:center;gap:2px;padding:4px;font-size:13px;min-height:52px}
