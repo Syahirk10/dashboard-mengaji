@@ -24,4 +24,4 @@ Alamat laman akan dipaparkan di halaman Pages yang sama. Dengan akaun GitHub per
 
 ## Nama murid
 
-Semua yang ada dalam repositori Public boleh dibaca oleh sesiapa, termasuk versi lama fail. Guna singkatan, bukan nama penuh murid.
+Semua yang ada dalam repositori Public boleh dibaca oleh sesiapa, termasuk versi lama fail. Nama yang dipadam masih boleh dilihat dalam sejarah fail.
