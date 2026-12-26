@@ -18,11 +18,11 @@ const NOTA_JADUAL = '15 minit setiap kelas. Sila bersedia 5 minit awal.';
 // tahap: jilid 1-6 (iqra), juzuk 1-30 (quran), nombor topik 1-5 (tajwid), atau 0 jika belum
 // warna: '#...' iaitu kod warna kotak murid
 const MURID = [
-  { nama: 'Zh', modul: '', tahap: 0, warna: '#fcdde8' },
-  { nama: 'My', modul: '', tahap: 0, warna: '#dfeafb' },
-  { nama: 'Hn', modul: '', tahap: 0, warna: '#dff1e2' },
-  { nama: 'Hf', modul: '', tahap: 0, warna: '#ffedc8' },
-  { nama: 'Sy', modul: '', tahap: 0, warna: '#e9e0f9' },
+  { nama: 'Zhafirah', modul: '', tahap: 0, warna: '#fcdde8' },
+  { nama: 'Maryam', modul: '', tahap: 0, warna: '#dfeafb' },
+  { nama: 'Hani', modul: '', tahap: 0, warna: '#dff1e2' },
+  { nama: 'Hafi', modul: '', tahap: 0, warna: '#ffedc8' },
+  { nama: 'Syazwina', modul: '', tahap: 0, warna: '#e9e0f9' },
 ];
 
 // ---------- JADUAL ----------
@@ -30,31 +30,31 @@ const MURID = [
 // Hari tanpa kelas dibiarkan kosong, dan akan dipaparkan sebagai Cuti.
 const JADUAL = {
   Isnin: [
-    { mula: '19:45', tamat: '20:00', murid: 'Zh' },
-    { mula: '20:30', tamat: '20:45', murid: 'My' },
+    { mula: '19:45', tamat: '20:00', murid: 'Zhafirah' },
+    { mula: '20:30', tamat: '20:45', murid: 'Maryam' },
   ],
   Selasa: [
-    { mula: '19:45', tamat: '20:00', murid: 'Hn' },
-    { mula: '20:00', tamat: '20:15', murid: 'Hf' },
-    { mula: '20:15', tamat: '20:30', murid: 'Sy' },
-    { mula: '20:30', tamat: '20:45', murid: 'My' },
-    { mula: '20:50', tamat: '21:05', murid: 'Zh' },
+    { mula: '19:45', tamat: '20:00', murid: 'Hani' },
+    { mula: '20:00', tamat: '20:15', murid: 'Hafi' },
+    { mula: '20:15', tamat: '20:30', murid: 'Syazwina' },
+    { mula: '20:30', tamat: '20:45', murid: 'Maryam' },
+    { mula: '20:50', tamat: '21:05', murid: 'Zhafirah' },
   ],
   Rabu: [
-    { mula: '19:45', tamat: '20:00', murid: 'Zh' },
-    { mula: '20:30', tamat: '20:45', murid: 'My' },
+    { mula: '19:45', tamat: '20:00', murid: 'Zhafirah' },
+    { mula: '20:30', tamat: '20:45', murid: 'Maryam' },
   ],
   Khamis: [
-    { mula: '20:15', tamat: '20:30', murid: 'Sy' },
+    { mula: '20:15', tamat: '20:30', murid: 'Syazwina' },
   ],
   Jumaat: [
-    { mula: '19:45', tamat: '20:00', murid: 'Hn' },
-    { mula: '20:00', tamat: '20:15', murid: 'Hf' },
+    { mula: '19:45', tamat: '20:00', murid: 'Hani' },
+    { mula: '20:00', tamat: '20:15', murid: 'Hafi' },
   ],
   Sabtu: [
-    { mula: '19:45', tamat: '20:00', murid: 'Hn' },
-    { mula: '20:00', tamat: '20:15', murid: 'Hf' },
-    { mula: '20:15', tamat: '20:30', murid: 'Sy' },
+    { mula: '19:45', tamat: '20:00', murid: 'Hani' },
+    { mula: '20:00', tamat: '20:15', murid: 'Hafi' },
+    { mula: '20:15', tamat: '20:30', murid: 'Syazwina' },
   ],
   Ahad: [
   ],
