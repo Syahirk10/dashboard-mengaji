@@ -6,16 +6,16 @@ const HARI = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu'];
 // Kesilapan biasa semasa mengubah jadual dipaparkan dengan jelas, bukan halaman kosong
 const MASALAH = [];
 function semak() {
-  if (DB.aktif && typeof TOPIK !== 'undefined') { if (DB.ralatMula) MASALAH.push(DB.ralatMula); return; }
-  if (typeof MURID === 'undefined' || typeof JADUAL === 'undefined' || typeof TOPIK === 'undefined') {
+  if (DB.aktif && typeof NAMA_KELAS !== 'undefined') { if (DB.ralatMula) MASALAH.push(DB.ralatMula); return; }
+  if (typeof MURID === 'undefined' || typeof JADUAL === 'undefined') {
     MASALAH.push("Fail js/data.js tidak dapat dibaca. Biasanya ada koma, tanda ' atau kurungan yang tertinggal.");
     return;
   }
   if (!MURID.length) MASALAH.push('Senarai MURID kosong. Perlu sekurang-kurangnya seorang murid.');
   MURID.forEach((m, i) => { if (MURID.findIndex(x => x.nama === m.nama) !== i) MASALAH.push(`Nama "${m.nama}" ditulis dua kali dalam MURID.`); });
-  const had = { iqra: 6, quran: 30, tajwid: TOPIK.length };
+  const had = { iqra: 6, quran: 30 };
   for (const m of MURID) {
-    if (m.modul && !had[m.modul]) MASALAH.push(`Modul "${m.modul}" untuk ${m.nama} tidak dikenali. Guna iqra, quran atau tajwid.`);
+    if (m.modul && !had[m.modul]) MASALAH.push(`Modul "${m.modul}" untuk ${m.nama} tidak dikenali. Guna iqra atau quran.`);
     else if (m.modul && !(Number.isInteger(m.tahap) && m.tahap >= 1 && m.tahap <= had[m.modul])) MASALAH.push(`Tahap untuk ${m.nama} mesti nombor 1 hingga ${had[m.modul]}.`);
   }
   for (const h in JADUAL) {
@@ -37,9 +37,9 @@ if (MASALAH.length) {
 }
 const BULAN = ['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
 const MODUL = {
-  iqra:   { nama: 'Iqra',     bil: 6,  label: t => 'Jilid ' + t },
-  quran:  { nama: 'Al-Quran', bil: 30, label: t => 'Juzuk ' + t },
-  tajwid: { nama: 'Tajwid',   bil: TOPIK.length,  label: t => TOPIK[t - 1] || 'Topik ' + t }
+  // muka: muka surat terakhir yang diterima. 604 ialah mushaf Uthmani biasa.
+  iqra:  { nama: 'Iqra',     bil: 6,  muka: 100, buku: 'Iqra',  label: t => 'Iqra ' + t,  penuh: t => 'Iqra ' + t },
+  quran: { nama: 'Al-Quran', bil: 30, muka: 604, buku: 'Juzuk', label: t => 'Juzuk ' + t, penuh: t => 'Al-Quran juzuk ' + t }
 };
 const selamat = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 
@@ -79,15 +79,23 @@ function pilihMurid() {
   if (tapis && !cari(tapis)) tapis = '';
 }
 let tapis = '';
-let rekod = {};                         // rekod['hari|murid'] = { hadir, baca }
-const pilih = { iqra: 1, quran: 1, tajwid: 1 };
+let rekod = {};                         // rekod['tarikh|murid'] = { murid, tarikh, hadir, baca, modul, tahap, muka }
+let dibuang = {};                       // bacaan yang hilang apabila Hadir ditutup, dipulangkan jika Hadir ditekan semula
+const pilih = { iqra: 1, quran: 1 };
 const tarikh = i => { const d = minggu[i]; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const ambil = (h, id) => rekod[h + '|' + id] || { hadir: false, baca: '' };
+const kunci = (h, id) => tarikh(h) + '|' + id;
+const KOSONG = { baca: '', modul: '', tahap: null, muka: null };
+const ambil = (h, id) => rekod[kunci(h, id)] || { murid: id, tarikh: tarikh(h), hadir: false, ...KOSONG };
+// Rekod seorang murid, terbaru dahulu
+const sejarah = id => Object.values(rekod).filter(r => r.murid === id && (r.hadir || r.baca || r.modul)).sort((a, b) => b.tarikh.localeCompare(a.tarikh));
+// Bacaan terkini yang ada muka surat. Jika belum ada, guna tahap lama.
+const posisi = m => sejarah(m.id).find(r => r.modul) || { modul: m.modul, tahap: m.tahap, muka: null };
 
 /* ---------- Format ---------- */
 const nombor = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}.${String(m).padStart(2, '0')}`; };
 const julat = s => `${nombor(s[0])} – ${nombor(s[1])}`;
-const tahap = m => m.modul ? `${MODUL[m.modul].nama}, ${MODUL[m.modul].label(m.tahap)}` : 'Tahap belum ditetapkan';
+const bacaan = r => r.modul ? MODUL[r.modul].penuh(r.tahap) + (r.muka ? `, muka surat ${r.muka}` : '') : 'Bacaan belum direkod';
+const tarikhPendek = t => { const [y, b, h] = t.split('-').map(Number); return `${HARI[new Date(y, b - 1, h).getDay()]}, ${h} ${BULAN[b - 1]}`; };
 const status = s => {
   if (hari !== idxKini) return '';
   const n = new Date(), t = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
@@ -97,10 +105,10 @@ const status = s => {
 
 /* ---------- Dashboard ---------- */
 function lukisHari() {
-  const d = minggu[hari], s = slotHari(hari), belum = s.filter(x => !ambil(hari, x[2]).baca).length;
+  const d = minggu[hari], s = slotHari(hari), belum = s.filter(x => !ambil(hari, x[2]).modul).length;
   $('tajuk').textContent = `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}`;
   $('ringkas').textContent = s.length
-    ? `${s.length} kelas malam, bermula ${nombor(s[0][0])}. ${!guru ? '' : belum ? belum + ' bacaan belum direkod.' : 'Semua bacaan sudah direkod.'}`
+    ? `${s.length} kelas malam, bermula ${nombor(s[0][0])}. ${!guru ? '' : belum ? belum + ' muka surat belum direkod.' : 'Semua muka surat sudah direkod.'}`
     : 'Cuti. Tiada kelas pada hari ini.';
   $('minggu').innerHTML = minggu.map((x, i) => {
     const n = slotHari(i).length;
@@ -118,7 +126,8 @@ function lukisSlot() {
     const b = (nilai, teks, on) => `<button id="r-${m.id}-${nilai}" class="${nilai}" data-rekod="${m.id}" data-nilai="${nilai}" aria-pressed="${on}" aria-label="${selamat(m.nama)}: ${teks}">${teks}</button>`;
     return `<li><button id="m-${m.id}" class="orang" data-murid="${m.id}" aria-pressed="${m.id === murid}" style="--w:${m.warna}">
         <time>${julat(x)}</time><b>${selamat(m.nama)}</b>${st ? `<em>${st}</em>` : ''}</button>
-      ${!guru ? '' : `<div class="pilihan">${b('hadir', 'Hadir', r.hadir)}${b('lancar', 'Lancar', r.baca === 'lancar')}${b('ulang', 'Ulang', r.baca === 'ulang')}</div>`}</li>`;
+      ${!guru ? '' : `<div class="pilihan">${b('hadir', 'Hadir', r.hadir)}${b('lancar', 'Lancar', r.baca === 'lancar')}${b('ulang', 'Ulang', r.baca === 'ulang')}</div>
+      <button id="s-${m.id}" class="set${r.modul ? ' ada' : ''}" data-set="${m.id}" aria-label="${selamat(m.nama)}: ${r.modul ? 'ubah bacaan, ' + bacaan(r) : 'set bacaan'}">${r.modul ? bacaan(r) : 'Set bacaan'}</button>`}</li>`;
   }).join('') || '<li class="kosong">Hari cuti. Pilih hari lain di atas untuk melihat kelasnya.</li>';
 }
 
@@ -127,30 +136,28 @@ function lukisMurid() {
   $('murid').hidden = !m;
   if (!m) return;
   const waktu = minggu.flatMap((d, i) => slotHari(i).filter(s => s[2] === murid).map(s => `<li><span>${HARI[d.getDay()]}</span><b>${julat(s)}</b></li>`));
-  const pil = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${t}</option>`;
+  const lepas = guru ? sejarah(m.id).slice(0, 6) : [];
   $('murid').style.setProperty('--w', m.warna);
   $('murid').innerHTML = `<h2>${selamat(m.nama)}</h2><p>${waktu.length} kelas seminggu</p><ul>${waktu.join('')}</ul>${!guru ? '' : `
-    <label for="f-modul">Modul</label>
-    <select id="f-modul">${pil('', 'Belum ditetapkan', !m.modul)}${Object.entries(MODUL).map(([k, x]) => pil(k, x.nama, m.modul === k)).join('')}</select>
-    ${m.modul ? `<label for="f-tahap">Tahap</label><select id="f-tahap">${Array.from({ length: MODUL[m.modul].bil }, (_, i) => pil(i + 1, MODUL[m.modul].label(i + 1), m.tahap === i + 1)).join('')}</select>` : ''}`}`;
+    <h3>Bacaan terkini</h3><p>${bacaan(posisi(m))}</p>
+    ${lepas.length ? `<h3>Rekod kelas</h3><ul class="lepas">${lepas.map(r => `<li><span>${tarikhPendek(r.tarikh)}</span><b>${r.modul ? bacaan(r) : 'Hadir'}${r.baca ? `<i>${r.baca === 'ulang' ? 'Ulang' : 'Lancar'}</i>` : ''}</b></li>`).join('')}</ul>` : ''}`}`;
 }
 
 function lukisModul() {
-  const kira = (k, t) => senarai.filter(m => m.modul === k && m.tahap === t);
-  const belum = senarai.filter(m => !m.modul);
-  $('belum').textContent = belum.length ? `Belum ditetapkan tahap: ${belum.map(m => m.nama).join(', ')}. Pilih murid di atas untuk menetapkannya.` : '';
+  const kira = (k, t) => senarai.filter(m => posisi(m).modul === k && posisi(m).tahap === t);
+  const belum = senarai.filter(m => !posisi(m).modul);
+  $('belum').textContent = belum.length ? `Belum ada bacaan: ${belum.map(m => m.nama).join(', ')}. Tekan Set bacaan pada kelas mereka di atas.` : '';
   const butang = (k, t, isi) => `<button id="${k}-${t}" data-modul="${k}" data-tahap="${t}" aria-pressed="${pilih[k] === t}"
     class="${kira(k, t).length ? 'ada' : ''}" aria-label="${MODUL[k].label(t)}, ${kira(k, t).length} murid">${isi}</button>`;
   const isi = {
     iqra: t => `<b>${t}</b><span>${kira('iqra', t).length || ''}</span>`,
-    quran: t => t,
-    tajwid: t => `<span>${selamat(TOPIK[t - 1])}</span><b>${kira('tajwid', t).length || ''}</b>`
+    quran: t => t
   };
   for (const k in MODUL) {
-    $('n-' + k).textContent = senarai.filter(m => m.modul === k).length + ' murid';
+    $('n-' + k).textContent = senarai.filter(m => posisi(m).modul === k).length + ' murid';
     $(k).innerHTML = Array.from({ length: MODUL[k].bil }, (_, i) => butang(k, i + 1, isi[k](i + 1))).join('');
     const a = kira(k, pilih[k]);
-    $('siapa-' + k).textContent = `${MODUL[k].label(pilih[k])}: ${a.length ? a.map(m => m.nama).join(', ') : 'tiada murid'}`;
+    $('siapa-' + k).textContent = `${MODUL[k].label(pilih[k])}: ${a.length ? a.map(m => m.nama + (posisi(m).muka ? ` (muka surat ${posisi(m).muka})` : '')).join(', ') : 'tiada murid'}`;
   }
 }
 
@@ -160,7 +167,7 @@ function lukisUlang() {
     const h = [6, 5, 4, 3, 2, 1, 0].find(i => ambil(i, m.id).baca);
     return h !== undefined && ambil(h, m.id).baca === 'ulang' ? [m, h] : null;
   }).filter(Boolean);
-  $('ulang').innerHTML = a.map(([m, h]) => `<li><b>${selamat(m.nama)}</b><span>${selamat(tahap(m))}</span><p>Ditanda Ulang pada ${HARI[minggu[h].getDay()]}</p></li>`).join('')
+  $('ulang').innerHTML = a.map(([m, h]) => `<li><b>${selamat(m.nama)}</b><span>${bacaan(ambil(h, m.id).modul ? ambil(h, m.id) : posisi(m))}</span><p>Ditanda Ulang pada ${HARI[minggu[h].getDay()]}</p></li>`).join('')
     || '<li class="kosong">Belum ada. Murid yang ditanda Ulang akan muncul di sini.</li>';
 }
 
@@ -183,7 +190,7 @@ function lukisJadual() {
 function lukisSenarai() {
   $('senarai').innerHTML = senarai.map(m => {
     const n = SLOT.flat().filter(s => s[2] === m.id).length;
-    return `<li style="--w:${m.warna}"><div><b>${selamat(m.nama)}</b><span>${selamat(tahap(m))}. ${n} kelas seminggu</span></div>
+    return `<li style="--w:${m.warna}"><div><b>${selamat(m.nama)}</b><span>${bacaan(posisi(m))}. ${n} kelas seminggu</span></div>
       <button id="u-${m.id}" class="kedua" data-ubah="${m.id}" aria-label="Ubah ${selamat(m.nama)}">Ubah</button></li>`;
   }).join('') || '<li class="kosong">Belum ada murid. Tekan Tambah murid untuk bermula.</li>';
 }
@@ -198,8 +205,8 @@ function lukis() {
   $('akaun').hidden = !DB.aktif;
   $('akaun').textContent = guru ? 'Log keluar' : 'Log masuk guru';
   $('mod').textContent = !DB.aktif ? 'Mock up. Rekod belum disimpan.' : guru ? '' : 'Paparan umum. Guru perlu log masuk untuk merekod.';
-  $('kaki').textContent = !DB.aktif ? 'Mock up. Rekod kehadiran, bacaan dan tahap hilang apabila halaman dimuat semula.'
-    : guru ? 'Setiap perubahan disimpan terus dalam pangkalan data.' : 'Rekod kehadiran, bacaan dan tahap hanya boleh dilihat oleh guru.';
+  $('kaki').textContent = !DB.aktif ? 'Mock up. Rekod kehadiran dan bacaan hilang apabila halaman dimuat semula.'
+    : guru ? 'Setiap perubahan disimpan terus dalam pangkalan data.' : 'Rekod kehadiran dan bacaan hanya boleh dilihat oleh guru.';
   lukisSenarai(); lukisHari(); lukisSlot(); lukisMurid(); lukisModul(); lukisUlang(); lukisJadual();
   if (fokus && $(fokus)) $(fokus).focus({ preventScroll: true });
 }
@@ -218,6 +225,7 @@ document.querySelector('main').addEventListener('click', e => {
   if (b.id === 'ke-kalendar') return borangKalendar();
   if (b.id === 'murid-baru') return borangMurid();
   if (d.ubah) return borangMurid(d.ubah);
+  if (d.set) { murid = d.set; lukis(); return borangBacaan(d.set); }
   if (d.hari) {
     hari = +d.hari;
     if (slotHari(hari).length && !slotHari(hari).some(s => s[2] === murid)) murid = slotHari(hari)[0][2];
@@ -227,23 +235,18 @@ document.querySelector('main').addEventListener('click', e => {
   else if (d.ke && urus()) return borangKelas(d.kelas);
   else if (d.ke) { hari = +d.ke; murid = d.siapa; location.hash = 'dashboard'; }
   else if (d.rekod) {
-    const r = { ...ambil(hari, d.rekod) };
-    if (d.nilai === 'hadir') { r.hadir = !r.hadir; if (!r.hadir) r.baca = ''; }
+    const r = { ...ambil(hari, d.rekod) }, k = kunci(hari, d.rekod);
+    if (d.nilai === 'hadir') {
+      r.hadir = !r.hadir;
+      if (r.hadir) Object.assign(r, dibuang[k]);
+      else { const { baca, modul, tahap, muka } = r; dibuang[k] = { baca, modul, tahap, muka }; Object.assign(r, KOSONG); }
+    }
     else { r.baca = r.baca === d.nilai ? '' : d.nilai; if (r.baca) r.hadir = true; }
-    rekod[hari + '|' + d.rekod] = r;
+    rekod[k] = r;
     murid = d.rekod;
     const h = tarikh(hari);
     simpan(() => DB.simpanRekod(d.rekod, h, r));
   }
-  lukis();
-});
-$('murid').addEventListener('change', e => {
-  const m = cari(murid);
-  if (e.target.id === 'f-modul') { m.modul = e.target.value; m.tahap = m.modul ? 1 : 0; }
-  else m.tahap = +e.target.value;
-  if (m.modul) pilih[m.modul] = m.tahap;
-  const { id, modul, tahap: t } = m;
-  simpan(() => DB.simpanTahap(id, modul, t));
   lukis();
 });
 
@@ -256,16 +259,14 @@ function nota(teks) {
   masaNota = setTimeout(() => { $('nota').hidden = true; }, 7000);
 }
 async function muat() {
-  const d = await DB.muat(tarikh(0), tarikh(6));
+  const d = await DB.muat();
   guru = d.guru;
   terima(d);
-  rekod = {};
-  const hariTarikh = Object.fromEntries(minggu.map((x, i) => [tarikh(i), i]));
-  for (const r of d.rekod) rekod[hariTarikh[r.tarikh] + '|' + r.murid] = { hadir: r.hadir, baca: r.baca };
+  rekod = Object.fromEntries(d.rekod.map(r => [r.tarikh + '|' + r.murid, r]));
   lukis();
   tukar(false);
 }
-// Rekod dan tahap terus kelihatan pada skrin, kemudian disimpan satu demi satu mengikut turutan.
+// Rekod terus kelihatan pada skrin, kemudian disimpan satu demi satu mengikut turutan.
 // Jika gagal, data sebenar dimuat semula supaya skrin tidak menunjukkan rekod yang tidak disimpan.
 let giliran = Promise.resolve();
 function simpan(kerja) {
@@ -288,7 +289,7 @@ async function mula() {
 }
 
 /* ---------- Borang ---------- */
-// Satu <dialog> digunakan untuk login, murid dan kelas
+// Satu <dialog> digunakan untuk login, bacaan, murid dan kelas
 function borang({ tajuk, isi, butang, hantar, padam, amaran }) {
   const d = $('borang');
   d.innerHTML = `<form method="dialog"><h2 id="borang-tajuk">${selamat(tajuk)}</h2>${isi}
@@ -303,6 +304,7 @@ function borang({ tajuk, isi, butang, hantar, padam, amaran }) {
     try { await giliran; await kerja(); }
     catch (e) { $('ralat').textContent = e.message; semua.forEach(b => { b.disabled = false; }); return; }
     d.close();
+    if (!DB.aktif) return lukis();
     try { await muat(); } catch (e) { gagal(e.message); }
   };
   f.addEventListener('submit', e => { e.preventDefault(); jalan(() => hantar(Object.fromEntries(new FormData(f)))); });
@@ -323,6 +325,41 @@ function borangMasuk() {
     hantar: v => DB.masuk(v.emel.trim(), v.kata)
   });
 }
+function borangBacaan(id) {
+  const m = cari(id), h = hari, r = ambil(h, id), lalu = sejarah(id).find(x => x.modul && x.tarikh < tarikh(h));
+  // Borang bermula dengan bacaan hari itu, atau sambung daripada bacaan sebelumnya
+  const asal = r.modul ? r : lalu || posisi(m), modul = asal.modul || 'iqra';
+  const pil = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${t}</option>`;
+  const pilTahap = (k, t) => Array.from({ length: MODUL[k].bil }, (_, i) => pil(i + 1, MODUL[k].label(i + 1), i + 1 === t)).join('');
+  borang({
+    tajuk: `Bacaan ${m.nama}`, butang: 'Simpan',
+    isi: `<p>${tarikhPendek(tarikh(h))}</p>${lalu ? `<p>Kelas lepas: ${bacaan(lalu)}${lalu.baca === 'ulang' ? ' (Ulang)' : ''}</p>` : ''}
+      <label for="b-modul">Modul</label><select id="b-modul" name="modul">${Object.keys(MODUL).map(k => pil(k, MODUL[k].nama, k === modul)).join('')}</select>
+      <div class="dua"><div><label for="b-tahap" id="b-buku">${MODUL[modul].buku}</label><select id="b-tahap" name="tahap">${pilTahap(modul, asal.tahap)}</select></div>
+      <div><label for="b-muka">Muka surat</label><input id="b-muka" name="muka" type="number" inputmode="numeric" min="1" max="${MODUL[modul].muka}" required value="${asal.muka || ''}"></div></div>`,
+    hantar: async v => {
+      const baru = { ...r, hadir: true, modul: v.modul, tahap: +v.tahap, muka: +v.muka };
+      if (DB.aktif) await DB.simpanRekod(id, r.tarikh, baru);
+      rekod[kunci(h, id)] = baru;
+      pilih[baru.modul] = baru.tahap;
+    },
+    padam: r.modul && (async () => {
+      const baru = { ...r, modul: '', tahap: null, muka: null };
+      if (DB.aktif) await DB.simpanRekod(id, r.tarikh, baru);
+      rekod[kunci(h, id)] = baru;
+    }),
+    amaran: 'Muka surat untuk kelas ini akan dipadam. Tanda Hadir, Lancar dan Ulang kekal.'
+  });
+  $('b-modul').addEventListener('change', e => {
+    const k = e.target.value, sama = k === asal.modul;
+    $('b-buku').textContent = MODUL[k].buku;
+    $('b-tahap').innerHTML = pilTahap(k, sama ? asal.tahap : 1);
+    $('b-muka').max = MODUL[k].muka;
+    $('b-muka').value = sama && asal.muka || '';
+  });
+  $('b-muka').focus();
+  $('b-muka').select();
+}
 const WARNA = ['#fcdde8', '#dfeafb', '#dff1e2', '#ffedc8', '#e9e0f9', '#d5f1ee', '#fbdccb', '#e8ebc4'];
 function borangMurid(id) {
   const m = cari(id);
@@ -337,7 +374,7 @@ function borangMurid(id) {
       return DB.simpanMurid(id, { nama: v.nama.trim(), warna: v.warna });
     },
     padam: m && (() => DB.padamMurid(id)),
-    amaran: m && `Semua kelas, tahap dan rekod ${m.nama} turut dipadam dan tidak boleh dikembalikan.`
+    amaran: m && `Semua kelas dan rekod ${m.nama} turut dipadam dan tidak boleh dikembalikan.`
   });
 }
 function borangKelas(id) {
@@ -399,7 +436,7 @@ $('akaun').addEventListener('click', async () => {
 const HALAMAN = {
   dashboard: ['Dashboard', 'M3 11 12 4l9 7v9h-6v-6H9v6H3z'],
   jadual: ['Jadual', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
-  modul: ['Modul', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', 'Bahan pengajaran Iqra 1 hingga 6, Al-Quran 30 juzuk dan topik Tajwid.'],
+  modul: ['Modul', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', 'Bahan pengajaran Iqra 1 hingga 6 dan Al-Quran 30 juzuk.'],
   murid: ['Murid', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7', 'Profil setiap murid, kehadiran dan sejarah bacaan.']
 };
 function tukar(atas = true) {

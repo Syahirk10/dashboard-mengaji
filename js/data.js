@@ -17,8 +17,8 @@ const NAMA_KELAS = 'Kelas Ngaji Pwincess';
 const NOTA_JADUAL = '15 minit setiap kelas. Sila bersedia 5 minit awal.';
 
 // ---------- MURID ----------
-// modul: 'iqra', 'quran', 'tajwid', atau '' jika belum ditetapkan
-// tahap: jilid 1-6 (iqra), juzuk 1-30 (quran), nombor topik 1-5 (tajwid), atau 0 jika belum
+// modul: 'iqra', 'quran', atau '' jika belum ditetapkan
+// tahap: Iqra 1-6, juzuk 1-30 (quran), atau 0 jika belum
 // warna: '#...' iaitu kod warna kotak murid
 const MURID = [
   { nama: 'Zhafirah', modul: '', tahap: 0, warna: '#fcdde8' },
@@ -62,12 +62,3 @@ const JADUAL = {
   Ahad: [
   ],
 };
-
-// ---------- TOPIK TAJWID ----------
-const TOPIK = [
-  'Nun mati dan tanwin',
-  'Mim mati',
-  'Qalqalah',
-  'Hukum mad',
-  'Waqaf',
-];
