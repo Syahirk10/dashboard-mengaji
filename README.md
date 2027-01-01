@@ -9,7 +9,8 @@ Dashboard dan jadual untuk guru mengaji, dibina dengan HTML, CSS dan JavaScript.
 3. Kembali ke **SQL Editor**, tampal `database/2-daftar-guru.sql`, tukar emel di dalamnya, kemudian tekan **Run**. Ulang untuk setiap guru.
 4. Tampal `database/3-muka-surat.sql` dalam **SQL Editor**, kemudian tekan **Run**. Hasil yang betul ialah 3.
 5. Tampal `database/4-catatan.sql` dengan cara yang sama. Hasil yang betul ialah 1.
-6. Isi Project URL dan publishable key dalam `js/config.js`.
+6. Tampal `database/5-ganti.sql` dengan cara yang sama. Hasil yang betul ialah 6.
+7. Isi Project URL dan publishable key dalam `js/config.js`.
 
 Jangan sekali-kali letak secret key, kata laluan pangkalan data atau emel guru dalam repositori ini.
 
@@ -25,6 +26,14 @@ Selepas disambungkan, murid dan kelas diubah melalui butang dalam laman. `js/dat
 Di **Dashboard**, pilih hari, kemudian tekan **Set bacaan** pada kelas murid. Pilih Iqra 1 hingga 6 atau Al-Quran juzuk 1 hingga 30, isi muka surat, kemudian tekan **Simpan**. Murid turut ditanda Hadir. Borang seterusnya bermula daripada bacaan kelas yang lepas.
 
 Tanda **Hadir** atau **Tidak hadir** pada setiap kelas. Tekan pilihan yang sama sekali lagi untuk membuang tanda. Tekan **Catatan** untuk menulis nota tentang murid bagi kelas itu.
+
+Waktu **Hadir**, **Tidak hadir** dan **Catatan** direkod secara automatik, iaitu waktu butang ditekan atau catatan disimpan.
+
+## Kelas ganti (reschedule)
+
+Selepas **Tidak hadir** ditanda, pilih **Reschedule** atau **Tidak reschedule**. Untuk reschedule, pilih tarikh dan satu slot 15 minit antara 6.00 pagi hingga tengah malam. Waktu yang sudah ada kelas tidak boleh dipilih dan bertanda **Ada kelas lain waktu ini**.
+
+Kelas ganti muncul di **Dashboard** pada harinya dan boleh ditanda seperti kelas biasa. Jadual mingguan tidak berubah. Kelas ganti hanya dilihat oleh guru.
 
 ## Game mengaji
 

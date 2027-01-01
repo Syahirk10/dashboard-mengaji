@@ -75,19 +75,49 @@ let hari = idxKini;
 let murid = '';
 // Pastikan murid yang dipilih masih wujud
 function pilihMurid() {
-  if (!cari(murid)) murid = slotHari(hari).length ? slotHari(hari)[0][2] : senarai.length ? senarai[0].id : '';
+  if (!cari(murid)) murid = kelasHari(hari).length ? kelasHari(hari)[0][2] : senarai.length ? senarai[0].id : '';
   if (tapis && !cari(tapis)) tapis = '';
 }
 let tapis = '';
-let rekod = {};                         // rekod['tarikh|murid'] = { murid, tarikh, hadir, catatan, modul, tahap, muka }. hadir null bermaksud belum ditanda.
+// rekod['tarikh|murid|slot'] = { murid, tarikh, slot, hadir, hadirPada, catatan, catatanPada, modul, tahap, muka, ganti, gantiTarikh, gantiSlot }
+// hadir null bermaksud belum ditanda. slot kosong ialah kelas mingguan, selain itu waktu mula kelas ganti.
+// ganti: '' belum dipilih, 'tidak', atau 'ya' bersama gantiTarikh dan gantiSlot.
+let rekod = {};
 let dibuang = {};                       // bacaan yang hilang apabila tanda Hadir dibuang, dipulangkan jika Hadir ditekan semula
 const pilih = { iqra: 1, quran: 1 };
-const tarikh = i => { const d = minggu[i]; return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const kunci = (h, id) => tarikh(h) + '|' + id;
+const isoTarikh = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const isoJam = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const tarikh = i => isoTarikh(minggu[i]);
+const kunciRekod = r => `${r.tarikh}|${r.murid}|${r.slot}`;
+const kunci = (h, id, slot = '') => kunciRekod({ tarikh: tarikh(h), murid: id, slot });
+const TANPA_GANTI = { ganti: '', gantiTarikh: null, gantiSlot: null };
 const KOSONG = { modul: '', tahap: null, muka: null };
-const ambil = (h, id) => rekod[kunci(h, id)] || { murid: id, tarikh: tarikh(h), hadir: null, catatan: '', ...KOSONG };
+const ambil = (h, id, slot = '') => rekod[kunci(h, id, slot)] || { murid: id, tarikh: tarikh(h), slot, hadir: null, hadirPada: null, catatan: '', catatanPada: null, ...KOSONG, ...TANPA_GANTI };
+const hariTarikh = t => { const [y, b, h] = t.split('-').map(Number); return new Date(y, b - 1, h).getDay(); };
+
+/* ---------- Kelas ganti ---------- */
+const MINIT = 15;
+const tambahMinit = (t, n) => { const [j, m] = t.split(':').map(Number), x = j * 60 + m + n; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+// Waktu yang boleh dipilih: setiap 15 minit dari 6.00 pagi hingga tengah malam
+const WAKTU = Array.from({ length: 18 * 60 / MINIT }, (_, i) => tambahMinit('06:00', i * MINIT));
+const diganti = () => Object.values(rekod).filter(r => r.ganti === 'ya');
+// Rekod kelas ganti bagi kelas yang tidak dihadiri, jika sudah ditanda
+const rekodGanti = r => { const g = r.ganti === 'ya' && rekod[kunciRekod({ murid: r.murid, tarikh: r.gantiTarikh, slot: r.gantiSlot })]; return g && (g.hadir !== null || g.catatan || g.modul) ? g : null; };
+// Semua kelas pada satu tarikh: [mula, tamat, id murid, id kelas, slot]
+const kelasTarikh = t => [...SLOT[hariTarikh(t)].map(s => [...s, '']),
+  ...diganti().filter(r => r.gantiTarikh === t && cari(r.murid)).map(r => [r.gantiSlot, tambahMinit(r.gantiSlot, MINIT), r.murid, '', r.gantiSlot])].sort((a, b) => a[0].localeCompare(b[0]));
+const kelasHari = i => kelasTarikh(tarikh(i));
+// Sebab satu waktu tidak boleh dipilih untuk mengganti kelas r. Kosong jika boleh.
+function halangan(r, t, mula) {
+  const n = new Date(), tamat = tambahMinit(mula, MINIT);
+  const ada = kelasTarikh(t).filter(x => x[0] < tamat && x[1] > mula && !(r.ganti === 'ya' && x[2] === r.murid && t === r.gantiTarikh && x[4] === r.gantiSlot));
+  if (ada.length) return ada.every(x => x[2] === r.murid && t === r.tarikh && x[4] === r.slot) ? 'Waktu kelas asal' : 'Ada kelas lain waktu ini';
+  return t < isoTarikh(n) || t === isoTarikh(n) && mula <= isoJam(n) ? 'Waktu sudah lepas' : '';
+}
+// Waktu mula kelas sesuatu rekod, untuk menyusun dua kelas pada hari yang sama
+const turutan = r => r.tarikh + ' ' + (r.slot || (SLOT[hariTarikh(r.tarikh)].find(s => s[2] === r.murid) || [''])[0]);
 // Rekod seorang murid, terbaru dahulu
-const sejarah = id => Object.values(rekod).filter(r => r.murid === id && (r.hadir !== null || r.catatan || r.modul)).sort((a, b) => b.tarikh.localeCompare(a.tarikh));
+const sejarah = id => Object.values(rekod).filter(r => r.murid === id && (r.hadir !== null || r.catatan || r.modul)).sort((a, b) => turutan(b).localeCompare(turutan(a)));
 // Bacaan terkini yang ada muka surat. Jika belum ada, guna tahap lama.
 const posisi = m => sejarah(m.id).find(r => r.modul) || { modul: m.modul, tahap: m.tahap, muka: null };
 
@@ -95,41 +125,65 @@ const posisi = m => sejarah(m.id).find(r => r.modul) || { modul: m.modul, tahap:
 const nombor = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}.${String(m).padStart(2, '0')}`; };
 const julat = s => `${nombor(s[0])} – ${nombor(s[1])}`;
 const bacaan = r => r.modul ? MODUL[r.modul].penuh(r.tahap) + (r.muka ? `, muka surat ${r.muka}` : '') : 'Bacaan belum direkod';
-const tarikhPendek = t => { const [y, b, h] = t.split('-').map(Number); return `${HARI[new Date(y, b - 1, h).getDay()]}, ${h} ${BULAN[b - 1]}`; };
+const tarikhPendek = t => { const [, b, h] = t.split('-').map(Number); return `${HARI[hariTarikh(t)]}, ${h} ${BULAN[b - 1]}`; };
+const bahagian = t => t < '12:00' ? 'pagi' : t < '14:00' ? 'tengah hari' : t < '19:00' ? 'petang' : 'malam';
+const julatPenuh = mula => `${julat([mula, tambahMinit(mula, MINIT)])} ${bahagian(mula)}`;
+const waktuGanti = r => `${tarikhPendek(r.gantiTarikh)}, ${julatPenuh(r.gantiSlot)}`;
+// Bila sesuatu direkod. Tarikh ditunjukkan hanya jika berbeza daripada tarikh kelas.
+const bila = (pada, t) => { const d = new Date(pada), j = isoJam(d); return `${isoTarikh(d) === t ? '' : `${d.getDate()} ${BULAN[d.getMonth()]}, `}${nombor(j)} ${bahagian(j)}`; };
+const tanda = r => (r.hadir ? 'Hadir' : r.hadir === false ? 'Tidak hadir' : 'Belum ditanda') + (r.hadir !== null && r.hadirPada ? `, direkod ${bila(r.hadirPada, r.tarikh)}` : '');
+const isiCatatan = r => r.catatan ? `<p class="catatan">${selamat(r.catatan)}${r.catatanPada ? `\n<small>Ditulis ${bila(r.catatanPada, r.tarikh)}</small>` : ''}</p>` : '';
 const status = s => {
   if (hari !== idxKini) return '';
-  const n = new Date(), t = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  const t = isoJam(new Date());
   if (t >= s[0] && t < s[1]) return 'Sekarang';
-  return slotHari(hari).find(x => x[0] > t) === s ? 'Seterusnya' : '';
+  return (kelasHari(hari).find(x => x[0] > t) || [])[0] === s[0] ? 'Seterusnya' : '';
 };
 
 /* ---------- Dashboard ---------- */
+const malam = s => s.every(x => bahagian(x[0]) === 'malam');
 function lukisHari() {
-  const d = minggu[hari], s = slotHari(hari), belum = s.filter(x => !ambil(hari, x[2]).modul && ambil(hari, x[2]).hadir !== false).length;
+  const d = minggu[hari], s = kelasHari(hari), belum = s.map(x => ambil(hari, x[2], x[4])).filter(r => !r.modul && r.hadir !== false).length;
   $('tajuk').textContent = `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]}`;
   $('ringkas').textContent = s.length
-    ? `${s.length} kelas malam, bermula ${nombor(s[0][0])}. ${!guru ? '' : belum ? belum + ' muka surat belum direkod.' : 'Semua sudah direkod.'}`
+    ? `${s.length} kelas${malam(s) ? ' malam' : ''}, bermula ${nombor(s[0][0])}${malam(s) ? '' : ' ' + bahagian(s[0][0])}. ${!guru ? '' : belum ? belum + ' muka surat belum direkod.' : 'Semua sudah direkod.'}`
     : 'Cuti. Tiada kelas pada hari ini.';
   $('minggu').innerHTML = minggu.map((x, i) => {
-    const n = slotHari(i).length;
+    const n = kelasHari(i).length;
     return `<button id="hari-${i}" data-hari="${i}" aria-pressed="${i === hari}"${i === idxKini ? ' aria-current="date"' : ''}>
       <span>${HARI[x.getDay()]}</span><b>${x.getDate()}</b><i>${n ? n + ' kelas' : 'Cuti'}</i></button>`;
   }).join('');
 }
 
+// Dua pilihan selepas Tidak hadir. awalan membezakan id butang di dua tempat.
+function pilihGanti(r, m, awalan = 'g') {
+  const k = kunciRekod(r), id = awalan + '-' + k.replace(/[|:]/g, '-');
+  const b = (nilai, teks) => `<button id="${id}-${nilai}" data-ganti="${nilai}" data-kunci="${k}" aria-pressed="${r.ganti === nilai}" aria-label="${selamat(m.nama)}: ${teks}">${teks}</button>`;
+  return `<div class="ganti"><p>${r.ganti === 'ya' ? `Kelas ganti: <b>${waktuGanti(r)}</b>` : r.ganti ? 'Kelas ini tidak diganti.' : 'Ganti kelas ini?'}</p>
+    <div class="pilihan">${b('ya', r.ganti === 'ya' ? 'Ubah waktu' : 'Reschedule')}${b('tidak', 'Tidak reschedule')}</div></div>`;
+}
+// Kelas ganti akan datang, dan kelas minggu lepas yang belum diputuskan
+function lukisGanti() {
+  const n = new Date(), hariIni = isoTarikh(n), had = isoTarikh(new Date(n.getFullYear(), n.getMonth(), n.getDate() - 14));
+  const a = Object.values(rekod).filter(r => cari(r.murid) && r.hadir === false && (r.ganti === 'ya' ? r.gantiTarikh >= hariIni && !rekodGanti(r) : !r.ganti && r.tarikh >= had && r.tarikh < tarikh(0)))
+    .sort((x, y) => ((x.gantiTarikh || '') + x.gantiSlot).localeCompare((y.gantiTarikh || '') + y.gantiSlot));
+  $('bahagian-ganti').hidden = !guru || !a.length;
+  $('ganti').innerHTML = a.map(r => { const m = cari(r.murid); return `<li style="--w:${m.warna}"><div><b>${selamat(m.nama)}</b><span>Tidak hadir ${tarikhPendek(r.tarikh)}</span></div>${pilihGanti(r, m, 'a')}</li>`; }).join('');
+}
+
 function lukisSlot() {
-  const s = slotHari(hari), hadir = s.filter(x => ambil(hari, x[2]).hadir).length;
-  $('tajuk-kelas').textContent = hari === idxKini ? 'Kelas malam ini' : 'Kelas malam ' + HARI[minggu[hari].getDay()];
+  const s = kelasHari(hari), hadir = s.filter(x => ambil(hari, x[2], x[4]).hadir).length;
+  $('tajuk-kelas').textContent = hari === idxKini ? `Kelas ${malam(s) ? 'malam' : 'hari'} ini` : `Kelas ${malam(s) ? 'malam' : 'hari'} ` + HARI[minggu[hari].getDay()];
   $('kira-hadir').textContent = guru && s.length ? `${hadir} daripada ${s.length} hadir` : '';
   $('slot').innerHTML = s.map(x => {
-    const m = cari(x[2]), r = ambil(hari, m.id), st = status(x);
-    const b = (nilai, teks, on) => `<button id="r-${m.id}-${nilai}" class="${nilai}" data-rekod="${m.id}" data-nilai="${nilai}" aria-pressed="${on}" aria-label="${selamat(m.nama)}: ${teks}">${teks}</button>`;
-    return `<li><button id="m-${m.id}" class="orang" data-murid="${m.id}" aria-pressed="${m.id === murid}" style="--w:${m.warna}">
-        <time>${julat(x)}</time><b>${selamat(m.nama)}</b>${st ? `<em>${st}</em>` : ''}</button>
+    const m = cari(x[2]), r = ambil(hari, m.id, x[4]), st = status(x), id = m.id + (x[4] && '-' + x[4].replace(':', '')), slot = `data-slot="${x[4]}"`;
+    const b = (nilai, teks, on) => `<button id="r-${id}-${nilai}" class="${nilai}" data-rekod="${m.id}" ${slot} data-nilai="${nilai}" aria-pressed="${on}" aria-label="${selamat(m.nama)}: ${teks}">${teks}</button>`;
+    return `<li><button id="m-${id}" class="orang" data-murid="${m.id}" aria-pressed="${m.id === murid}" style="--w:${m.warna}">
+        <time>${julat(x)}${x[4] ? `<small>Kelas ganti, ${bahagian(x[0])}</small>` : ''}</time><b>${selamat(m.nama)}</b>${st ? `<em>${st}</em>` : ''}</button>
       ${!guru ? '' : `<div class="pilihan">${b('hadir', 'Hadir', r.hadir === true)}${b('tidak', 'Tidak hadir', r.hadir === false)}
-        <button id="c-${m.id}" class="${r.catatan ? 'ada' : ''}" data-catatan="${m.id}" aria-label="${selamat(m.nama)}: ${r.catatan ? 'ubah' : 'tambah'} catatan">Catatan</button></div>
-      ${r.catatan ? `<p class="catatan">${selamat(r.catatan)}</p>` : ''}
-      ${r.hadir === false ? '' : `<button id="s-${m.id}" class="set${r.modul ? ' ada' : ''}" data-set="${m.id}" aria-label="${selamat(m.nama)}: ${r.modul ? 'ubah bacaan, ' + bacaan(r) : 'set bacaan'}">${r.modul ? bacaan(r) : 'Set bacaan'}</button>`}`}</li>`;
+        <button id="c-${id}" class="${r.catatan ? 'ada' : ''}" data-catatan="${m.id}" ${slot} aria-label="${selamat(m.nama)}: ${r.catatan ? 'ubah' : 'tambah'} catatan">Catatan</button></div>
+      ${r.hadir !== null && r.hadirPada ? `<p class="waktu">${tanda(r)}</p>` : ''}${isiCatatan(r)}
+      ${r.hadir === false ? pilihGanti(r, m) : `<button id="s-${id}" class="set${r.modul ? ' ada' : ''}" data-set="${m.id}" ${slot} aria-label="${selamat(m.nama)}: ${r.modul ? 'ubah bacaan, ' + bacaan(r) : 'set bacaan'}">${r.modul ? bacaan(r) : 'Set bacaan'}</button>`}`}</li>`;
   }).join('') || '<li class="kosong">Hari cuti. Pilih hari lain di atas untuk melihat kelasnya.</li>';
 }
 
@@ -142,7 +196,7 @@ function lukisMurid() {
   $('murid').style.setProperty('--w', m.warna);
   $('murid').innerHTML = `<h2>${selamat(m.nama)}</h2><p>${waktu.length} kelas seminggu</p><ul>${waktu.join('')}</ul>${!guru ? '' : `
     <h3>Bacaan terkini</h3><p>${bacaan(posisi(m))}</p>
-    ${lepas.length ? `<h3>Rekod kelas</h3><ul class="lepas">${lepas.map(r => `<li><span>${tarikhPendek(r.tarikh)}</span><b>${r.modul ? bacaan(r) : r.hadir ? 'Hadir' : r.hadir === false ? 'Tidak hadir' : 'Belum ditanda'}</b>${r.catatan ? `<p class="catatan">${selamat(r.catatan)}</p>` : ''}</li>`).join('')}</ul>` : ''}`}`;
+    ${lepas.length ? `<h3>Rekod kelas</h3><ul class="lepas">${lepas.map(r => `<li><span>${tarikhPendek(r.tarikh)}${r.slot ? `, kelas ganti ${nombor(r.slot)} ${bahagian(r.slot)}` : ''}</span>${r.modul ? `<b>${bacaan(r)}</b>` : ''}<p class="waktu">${tanda(r)}</p>${r.ganti ? `<p class="waktu">${r.ganti === 'ya' ? 'Diganti: ' + waktuGanti(r) : 'Tidak diganti'}</p>` : ''}${isiCatatan(r)}</li>`).join('')}</ul>` : ''}`}`;
 }
 
 function lukisModul() {
@@ -164,8 +218,8 @@ function lukisModul() {
 }
 
 function lukisCatatan() {
-  const a = senarai.flatMap(m => sejarah(m.id).filter(r => r.catatan).map(r => [m, r])).sort((a, b) => b[1].tarikh.localeCompare(a[1].tarikh)).slice(0, 6);
-  $('catatan').innerHTML = a.map(([m, r]) => `<li><b>${selamat(m.nama)}</b><span>${tarikhPendek(r.tarikh)}${r.hadir === false ? ', tidak hadir' : ''}</span><p class="catatan">${selamat(r.catatan)}</p></li>`).join('')
+  const a = senarai.flatMap(m => sejarah(m.id).filter(r => r.catatan).map(r => [m, r])).sort((a, b) => turutan(b[1]).localeCompare(turutan(a[1]))).slice(0, 6);
+  $('catatan').innerHTML = a.map(([m, r]) => `<li><b>${selamat(m.nama)}</b><span>${tarikhPendek(r.tarikh)}${r.hadir === false ? ', tidak hadir' : ''}</span>${isiCatatan(r)}</li>`).join('')
     || '<li class="kosong">Belum ada catatan. Tekan Catatan pada kelas murid untuk menulisnya.</li>';
 }
 
@@ -205,7 +259,7 @@ function lukis() {
   $('mod').textContent = !DB.aktif ? 'Mock up. Rekod belum disimpan.' : guru ? '' : 'Paparan umum. Guru perlu log masuk untuk merekod.';
   $('kaki').textContent = !DB.aktif ? 'Mock up. Rekod kehadiran, bacaan dan catatan hilang apabila halaman dimuat semula.'
     : guru ? 'Setiap perubahan disimpan terus dalam pangkalan data.' : 'Rekod kehadiran, bacaan dan catatan hanya boleh dilihat oleh guru.';
-  lukisSenarai(); lukisHari(); lukisSlot(); lukisMurid(); lukisModul(); lukisCatatan(); lukisJadual();
+  lukisSenarai(); lukisHari(); lukisSlot(); lukisGanti(); lukisMurid(); lukisModul(); lukisCatatan(); lukisJadual();
   if (fokus && $(fokus)) $(fokus).focus({ preventScroll: true });
 }
 // Pada telefon, jalur minggu ditatal supaya hari yang dipilih kelihatan
@@ -215,6 +269,11 @@ function tatal() {
 }
 
 /* ---------- Tindakan ---------- */
+const SUDAH_REKOD = 'Kelas ganti ini sudah direkod. Buang dahulu tanda, bacaan dan catatan pada kelas ganti itu.';
+function tetap(r) {
+  rekod[kunciRekod(r)] = r;
+  simpan(() => DB.simpanRekod(r));
+}
 document.querySelector('main').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b || b.id === 'cuba') return;
@@ -223,27 +282,38 @@ document.querySelector('main').addEventListener('click', e => {
   if (b.id === 'ke-kalendar') return borangKalendar();
   if (b.id === 'murid-baru') return borangMurid();
   if (d.ubah) return borangMurid(d.ubah);
-  if (d.set) { murid = d.set; lukis(); return borangBacaan(d.set); }
-  if (d.catatan) { murid = d.catatan; lukis(); return borangCatatan(d.catatan); }
+  if (d.set) { murid = d.set; lukis(); return borangBacaan(d.set, d.slot); }
+  if (d.catatan) { murid = d.catatan; lukis(); return borangCatatan(d.catatan, d.slot); }
+  if (d.ganti) {
+    const r = rekod[d.kunci];
+    murid = r.murid;
+    if (rekodGanti(r)) nota(SUDAH_REKOD);
+    else if (d.ganti === 'ya') { lukis(); return borangGanti(r); }
+    else tetap({ ...r, ...TANPA_GANTI, ganti: r.ganti === 'tidak' ? '' : 'tidak' });
+    return lukis();
+  }
   if (d.hari) {
     hari = +d.hari;
-    if (slotHari(hari).length && !slotHari(hari).some(s => s[2] === murid)) murid = slotHari(hari)[0][2];
+    const s = kelasHari(hari);
+    if (s.length && !s.some(x => x[2] === murid)) murid = s[0][2];
   } else if (d.murid) murid = d.murid;
   else if (d.modul) pilih[d.modul] = +d.tahap;
   else if ('tapis' in d) tapis = d.tapis;
   else if (d.ke && urus()) return borangKelas(d.kelas);
   else if (d.ke) { hari = +d.ke; murid = d.siapa; location.hash = 'dashboard'; }
   else if (d.rekod) {
-    const r = { ...ambil(hari, d.rekod) }, k = kunci(hari, d.rekod);
+    const r = { ...ambil(hari, d.rekod, d.slot) }, k = kunciRekod(r);
+    murid = d.rekod;
+    if (rekodGanti(r)) { nota(SUDAH_REKOD); return lukis(); }
     // Tekan pilihan yang sama sekali lagi untuk membuang tanda
     const baru = d.nilai === 'hadir', lama = r.hadir;
     r.hadir = lama === baru ? null : baru;
+    r.hadirPada = r.hadir === null ? null : new Date().toISOString();
     if (r.hadir) Object.assign(r, dibuang[k]);
     else if (r.modul) { dibuang[k] = { modul: r.modul, tahap: r.tahap, muka: r.muka }; Object.assign(r, KOSONG); }
-    rekod[k] = r;
-    murid = d.rekod;
-    const h = tarikh(hari);
-    simpan(() => DB.simpanRekod(d.rekod, h, r));
+    // Waktu ganti dilepaskan apabila Tidak hadir dibuang
+    if (r.hadir !== false) Object.assign(r, TANPA_GANTI);
+    tetap(r);
   }
   lukis();
 });
@@ -256,11 +326,14 @@ function nota(teks) {
   $('nota').hidden = !teks;
   masaNota = setTimeout(() => { $('nota').hidden = true; }, 7000);
 }
-async function muat() {
+async function segar() {
   const d = await DB.muat();
   guru = d.guru;
   terima(d);
-  rekod = Object.fromEntries(d.rekod.map(r => [r.tarikh + '|' + r.murid, r]));
+  rekod = Object.fromEntries(d.rekod.map(r => [kunciRekod(r), r]));
+}
+async function muat() {
+  await segar();
   lukis();
   tukar(false);
 }
@@ -287,7 +360,7 @@ async function mula() {
 }
 
 /* ---------- Borang ---------- */
-// Satu <dialog> digunakan untuk login, bacaan, catatan, murid dan kelas
+// Satu <dialog> digunakan untuk login, bacaan, catatan, kelas ganti, murid dan kelas
 function borang({ tajuk, isi, butang, hantar, padam, amaran }) {
   const d = $('borang');
   d.innerHTML = `<form method="dialog"><h2 id="borang-tajuk">${selamat(tajuk)}</h2>${isi}
@@ -323,12 +396,12 @@ function borangMasuk() {
     hantar: v => DB.masuk(v.emel.trim(), v.kata)
   });
 }
-function borangCatatan(id) {
-  const m = cari(id), h = hari, r = ambil(h, id);
+function borangCatatan(id, slot) {
+  const m = cari(id), r = ambil(hari, id, slot);
   const tulis = async catatan => {
-    const baru = { ...r, catatan };
-    if (DB.aktif) await DB.simpanRekod(id, r.tarikh, baru);
-    rekod[kunci(h, id)] = baru;
+    const baru = { ...r, catatan, catatanPada: !catatan ? null : catatan === r.catatan ? r.catatanPada : new Date().toISOString() };
+    if (DB.aktif) await DB.simpanRekod(baru);
+    rekod[kunciRekod(r)] = baru;
   };
   borang({
     tajuk: `Catatan ${m.nama}`, butang: 'Simpan',
@@ -343,28 +416,28 @@ function borangCatatan(id) {
   });
   $('b-catatan').focus();
 }
-function borangBacaan(id) {
-  const m = cari(id), h = hari, r = ambil(h, id), lalu = sejarah(id).find(x => x.modul && x.tarikh < tarikh(h));
+function borangBacaan(id, slot) {
+  const m = cari(id), r = ambil(hari, id, slot), lalu = sejarah(id).find(x => x.modul && turutan(x) < turutan(r));
   // Borang bermula dengan bacaan hari itu, atau sambung daripada bacaan sebelumnya
   const asal = r.modul ? r : lalu || posisi(m), modul = asal.modul || 'iqra';
   const pil = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${t}</option>`;
   const pilTahap = (k, t) => Array.from({ length: MODUL[k].bil }, (_, i) => pil(i + 1, MODUL[k].label(i + 1), i + 1 === t)).join('');
   borang({
     tajuk: `Bacaan ${m.nama}`, butang: 'Simpan',
-    isi: `<p>${tarikhPendek(tarikh(h))}</p>${lalu ? `<p>Kelas lepas: ${bacaan(lalu)}</p>` : ''}
+    isi: `<p>${tarikhPendek(r.tarikh)}</p>${lalu ? `<p>Kelas lepas: ${bacaan(lalu)}</p>` : ''}
       <label for="b-modul">Modul</label><select id="b-modul" name="modul">${Object.keys(MODUL).map(k => pil(k, MODUL[k].nama, k === modul)).join('')}</select>
       <div class="dua"><div><label for="b-tahap" id="b-buku">${MODUL[modul].buku}</label><select id="b-tahap" name="tahap">${pilTahap(modul, asal.tahap)}</select></div>
       <div><label for="b-muka">Muka surat</label><input id="b-muka" name="muka" type="number" inputmode="numeric" min="1" max="${MODUL[modul].muka}" required value="${asal.muka || ''}"></div></div>`,
     hantar: async v => {
-      const baru = { ...r, hadir: true, modul: v.modul, tahap: +v.tahap, muka: +v.muka };
-      if (DB.aktif) await DB.simpanRekod(id, r.tarikh, baru);
-      rekod[kunci(h, id)] = baru;
+      const baru = { ...r, hadir: true, hadirPada: r.hadir ? r.hadirPada : new Date().toISOString(), modul: v.modul, tahap: +v.tahap, muka: +v.muka };
+      if (DB.aktif) await DB.simpanRekod(baru);
+      rekod[kunciRekod(r)] = baru;
       pilih[baru.modul] = baru.tahap;
     },
     padam: r.modul && (async () => {
       const baru = { ...r, modul: '', tahap: null, muka: null };
-      if (DB.aktif) await DB.simpanRekod(id, r.tarikh, baru);
-      rekod[kunci(h, id)] = baru;
+      if (DB.aktif) await DB.simpanRekod(baru);
+      rekod[kunciRekod(r)] = baru;
     }),
     amaran: 'Muka surat untuk kelas ini akan dipadam. Kehadiran dan catatan kekal.'
   });
@@ -377,6 +450,53 @@ function borangBacaan(id) {
   });
   $('b-muka').focus();
   $('b-muka').select();
+}
+// Pilih tarikh dan satu slot 15 minit untuk mengganti kelas r yang tidak dihadiri
+function borangGanti(r) {
+  const m = cari(r.murid), hariIni = isoTarikh(new Date());
+  let dipilih = r.gantiSlot || '';
+  const asal = turutan(r).slice(11);
+  borang({
+    tajuk: `Kelas ganti ${m.nama}`, butang: 'Simpan',
+    isi: `<p>Tidak hadir ${tarikhPendek(r.tarikh)}${asal ? `, ${nombor(asal)} ${bahagian(asal)}` : ''}</p>
+      <label for="b-tarikh">Tarikh</label><input id="b-tarikh" name="tarikh" type="date" required min="${hariIni}" value="${r.gantiTarikh || (r.tarikh > hariIni ? r.tarikh : hariIni)}">
+      <p id="b-hari-ganti" aria-live="polite"></p>
+      <div id="b-waktu" role="radiogroup" aria-label="Waktu kelas ganti"></div>`,
+    hantar: async v => {
+      if (!v.mula) throw new Error('Pilih satu waktu dahulu.');
+      // Semak semula dengan data terkini, kerana jadual mungkin berubah selepas borang dibuka
+      if (DB.aktif) await segar();
+      const kini = rekod[kunciRekod(r)];
+      if (!kini || kini.hadir !== false) throw new Error('Kelas ini tidak lagi ditanda Tidak hadir. Tutup borang ini dan semak semula.');
+      if (rekodGanti(kini)) throw new Error(SUDAH_REKOD);
+      const sebab = halangan(kini, v.tarikh, v.mula);
+      if (sebab) { waktu(); throw new Error(`${sebab}. Pilih waktu lain.`); }
+      const baru = { ...kini, ganti: 'ya', gantiTarikh: v.tarikh, gantiSlot: v.mula };
+      if (DB.aktif) await DB.simpanRekod(baru);
+      rekod[kunciRekod(r)] = baru;
+    },
+    padam: r.ganti === 'ya' && (async () => {
+      const baru = { ...r, ...TANPA_GANTI };
+      if (DB.aktif) await DB.simpanRekod(baru);
+      rekod[kunciRekod(r)] = baru;
+    }),
+    amaran: 'Waktu kelas ganti ini akan dibuang.'
+  });
+  function waktu() {
+    const t = $('b-tarikh').value, kotak = $('b-waktu');
+    if (!t) { kotak.innerHTML = ''; $('b-hari-ganti').textContent = 'Pilih tarikh dahulu.'; return; }
+    const semua = WAKTU.map(w => [w, halangan(rekod[kunciRekod(r)] || r, t, w)]);
+    if (semua.some(([w, s]) => w === dipilih && s)) dipilih = '';
+    $('b-hari-ganti').textContent = `${tarikhPendek(t)}: ${semua.filter(x => !x[1]).length} waktu kosong`;
+    kotak.innerHTML = ['pagi', 'tengah hari', 'petang', 'malam'].map(b => `<h3>${b[0].toUpperCase() + b.slice(1)}</h3><div>${semua.filter(x => bahagian(x[0]) === b).map(([w, s]) =>
+      `<label><input type="radio" name="mula" value="${w}"${s ? ' disabled' : ''}${w === dipilih ? ' checked' : ''}><span>${julat([w, tambahMinit(w, MINIT)])}${s ? `<small>${s}</small>` : ''}</span></label>`).join('')}</div>`).join('');
+    // Mula pada waktu yang dipilih, atau sekitar waktu kelas asal
+    const sasar = kotak.querySelector(`[value="${dipilih || WAKTU.filter(w => w <= (asal || '19:00')).pop()}"]`);
+    if (sasar) kotak.scrollTop = sasar.parentElement.offsetTop - kotak.offsetTop - 60;
+  }
+  $('b-waktu').addEventListener('change', e => { dipilih = e.target.value; $('ralat').textContent = ''; });
+  $('b-tarikh').addEventListener('change', waktu);
+  waktu();
 }
 const WARNA = ['#fcdde8', '#dfeafb', '#dff1e2', '#ffedc8', '#e9e0f9', '#d5f1ee', '#fbdccb', '#e8ebc4'];
 function borangMurid(id) {
