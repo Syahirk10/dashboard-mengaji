@@ -128,6 +128,7 @@ dialog{width:min(440px,calc(100vw - 32px));border:0;border-radius:12px;padding:2
 dialog::backdrop{background:#021b20b3}
 dialog form{display:grid;gap:6px}dialog h2{margin-bottom:8px}dialog label{font-weight:600;font-size:15px;margin-top:6px}
 dialog p{color:var(--lembut);font-size:15px}
+dialog ol{margin:10px 0 4px;padding-left:20px;display:grid;gap:4px;font-size:15px}
 dialog input{font:inherit;width:100%;min-height:44px;padding:0 12px;border-radius:8px;border:1.5px solid #08272d66;background:#fff;color:#08272d;color-scheme:light}
 dialog input[type=color]{padding:4px}
 .dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dua label{display:block;margin-bottom:6px}

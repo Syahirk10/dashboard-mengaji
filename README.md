@@ -18,6 +18,14 @@ Jangan sekali-kali letak secret key, kata laluan pangkalan data atau emel guru d
 
 Selepas disambungkan, murid dan kelas diubah melalui butang dalam laman. `js/data.js` hanya digunakan untuk nama kelas, nota jadual dan topik Tajwid.
 
+## Tambah jadual ke kalendar telefon
+
+Buka **Jadual**, kemudian tekan **Tambah ke kalendar**. Pilih murid dan masa peringatan. Kelas masuk ke kalendar dan berulang setiap minggu, mengikut waktu Malaysia.
+
+- Ini peringatan kalendar, bukan alarm dalam aplikasi Jam.
+- Google Calendar mungkin menggunakan masa peringatan lalainya sendiri.
+- Kalendar tidak dikemas kini secara automatik. Jika jadual berubah, tambah semula, dan buang sendiri kelas yang sudah dipadam.
+
 ## Ubah kelas tanpa pangkalan data
 
 Bahagian ini hanya terpakai selagi `js/config.js` masih kosong.

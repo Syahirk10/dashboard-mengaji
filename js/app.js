@@ -194,6 +194,7 @@ function lukis() {
   for (const e of document.querySelectorAll('[data-guru]')) e.hidden = !guru;
   for (const e of document.querySelectorAll('[data-urus]')) e.hidden = !urus();
   $('kelas-baru').hidden = !urus() || !senarai.length;
+  $('ke-kalendar').hidden = !SLOT.flat().length;
   $('akaun').hidden = !DB.aktif;
   $('akaun').textContent = guru ? 'Log keluar' : 'Log masuk guru';
   $('mod').textContent = !DB.aktif ? 'Mock up. Rekod belum disimpan.' : guru ? '' : 'Paparan umum. Guru perlu log masuk untuk merekod.';
@@ -214,6 +215,7 @@ document.querySelector('main').addEventListener('click', e => {
   if (!b || b.id === 'cuba') return;
   const d = b.dataset;
   if (b.id === 'kelas-baru') return borangKelas();
+  if (b.id === 'ke-kalendar') return borangKalendar();
   if (b.id === 'murid-baru') return borangMurid();
   if (d.ubah) return borangMurid(d.ubah);
   if (d.hari) {
@@ -354,6 +356,37 @@ function borangKelas(id) {
     padam: s && (() => DB.padamKelas(id)),
     amaran: s && `Kelas ${cari(s[2]).nama} pada hari ${HARI[h]} akan dipadam. Rekod bacaan lama tidak terjejas.`
   });
+}
+/* ---------- Kalendar telefon ---------- */
+function caraKalendar() {
+  const ua = navigator.userAgent;
+  const iphone = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  // Chrome, Firefox, Edge dan pelayar dalam aplikasi pada iPhone selalunya tidak boleh membuka fail kalendar
+  if (iphone && (!/Safari/.test(ua) || /CriOS|FxiOS|EdgiOS|OPiOS|GSA/.test(ua))) return ['Buka laman ini dalam Safari dahulu. Pelayar lain pada iPhone mungkin tidak dapat membuka fail kalendar.'];
+  if (iphone) return ['Tekan butang Tambah di bawah.', 'Jika fail dimuat turun, tekan ikon muat turun di Safari dan buka fail itu.', 'Tekan Tambah Semua (Add All).'];
+  if (/Android/.test(ua)) return ['Tekan butang Tambah di bawah, kemudian buka fail yang dimuat turun.', 'Pilih aplikasi Kalendar dan sahkan.', 'Google Calendar mungkin tidak ikut masa peringatan di atas. Buka satu kelas dalam kalendar untuk menyemaknya. Masa lalai boleh ditukar dalam tetapan Google Calendar.'];
+  return ['Muat turun fail, kemudian buka dengan aplikasi kalendar anda.', 'Untuk Google Calendar: Settings, Import & export, kemudian pilih fail itu.'];
+}
+function borangKalendar() {
+  const d = $('borang'), semua = SLOT.flatMap((s, hari) => s.map(x => ({ id: x[3], hari, mula: x[0], tamat: x[1], murid: x[2], nama: cari(x[2]).nama })));
+  const ada = senarai.filter(m => semua.some(k => k.murid === m.id));
+  const pil = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${selamat(t)}</option>`;
+  d.innerHTML = `<form method="dialog"><h2 id="borang-tajuk">Tambah ke kalendar</h2>
+    <p>Kelas berulang setiap minggu dalam kalendar anda.</p>
+    <label for="k-murid">Kelas</label><select id="k-murid">${pil('', 'Semua murid', !tapis)}${ada.map(m => pil(m.id, m.nama, m.id === tapis)).join('')}</select>
+    <label for="k-minit">Peringatan</label><select id="k-minit">${[5, 10, 15, 30].map(n => pil(n, n + ' minit sebelum kelas', n === 10)).join('')}</select>
+    <ol>${caraKalendar().map(t => `<li>${t}</li>`).join('')}</ol>
+    <p>Jika jadual berubah, tambah semula. Kelas yang sudah dipadam perlu dibuang sendiri daripada kalendar.</p>
+    <div class="tindakan"><a class="utama" id="k-fail" download="jadual-mengaji.ics">Tambah ke kalendar</a><button class="kedua">Tutup</button></div></form>`;
+  // Pautan data: digunakan kerana Safari pada iPhone tidak membuka pautan blob: untuk fail kalendar dengan baik
+  const kemas = () => {
+    const kelas = semua.filter(k => !$('k-murid').value || k.murid === $('k-murid').value);
+    $('k-fail').href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(KALENDAR.bina(kelas, +$('k-minit').value));
+    $('k-fail').textContent = `Tambah ${kelas.length} kelas`;
+  };
+  d.querySelector('form').addEventListener('change', kemas);
+  kemas();
+  d.showModal();
 }
 $('akaun').addEventListener('click', async () => {
   if (!guru) return borangMasuk();
