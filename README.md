@@ -49,6 +49,14 @@ Tab **Report** dibuka selepas guru log masuk. Pilih bulan, kemudian **Semua muri
 
 Kelas yang diganti kekal dikira sebagai Tidak hadir. Fail Excel dan PDF mengandungi nama, kehadiran dan catatan murid, jadi simpan dan kongsi dengan berhati-hati.
 
+## Modul Iqra
+
+Tab **Modul** ada latihan membaca Iqra 1 hingga 6, dibuka tanpa login. Pilih jilid, kemudian pelajaran. Ketuk satu kotak untuk menanda tempat yang sedang dibaca. Butang **Tulisan** membesarkan huruf.
+
+Ini latihan asli yang mengikut kemahiran setiap jilid, bukan salinan buku Iqra. Nombor pelajaran tidak sama dengan muka surat buku. Semua latihan berada dalam `js/iqra.js` dan boleh diubah di situ.
+
+Perkataan dan ayat diambil daripada teks Al-Quran Rasm Uthmani, [Tanzil Project](https://tanzil.net), lesen CC BY 3.0.
+
 ## Game mengaji
 
 Tab **Game** ada 10 game untuk kanak-kanak bawah 12 tahun: 4 Iqra, 4 tajwid dan 2 adab. Satu game menjadi **Game minggu ini** dan bertukar sendiri setiap Isnin. Selepas 10 minggu, giliran berulang. Ustazah boleh membuka mana-mana game pada bila-bila masa, tanpa login. Markah tidak disimpan.
