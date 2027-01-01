@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard guru mengaji</title>
-<meta name="claude:search" content="Mock up dashboard for a teacher of Quran reading (mengaji), in Malay, with a weekly evening timetable of 15-minute one-to-one classes. The teacher picks a day, marks attendance and fluent or repeat, and sets each student's stage in Iqra, Al-Quran or Tajwid. Deep turquoise with a mosque tile pattern.">
+<meta name="claude:search" content="Mock up dashboard for a teacher of Quran reading (mengaji), in Malay, with a weekly evening timetable of 15-minute one-to-one classes. The teacher picks a day, marks attendance and fluent or repeat, and records the Iqra book or Quran juzuk and the page each student read. Deep turquoise with a mosque tile pattern.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600&family=Figtree:wght@400;500;600&family=Scheherazade+New:wght@500&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -40,18 +40,13 @@
       <div class="modul">
         <article>
           <h3>Iqra <small id="n-iqra"></small></h3>
-          <div class="buku" id="iqra" role="group" aria-label="Jilid Iqra"></div>
+          <div class="buku" id="iqra" role="group" aria-label="Buku Iqra"></div>
           <p class="siapa" id="siapa-iqra" aria-live="polite"></p>
         </article>
         <article>
           <h3>Al-Quran <small id="n-quran"></small></h3>
           <div class="juzuk" id="quran" role="group" aria-label="Juzuk Al-Quran"></div>
           <p class="siapa" id="siapa-quran" aria-live="polite"></p>
-        </article>
-        <article>
-          <h3>Tajwid <small id="n-tajwid"></small></h3>
-          <div class="topik" id="tajwid" role="group" aria-label="Topik Tajwid"></div>
-          <p class="siapa" id="siapa-tajwid" aria-live="polite"></p>
         </article>
       </div>
     </section>
@@ -73,7 +68,7 @@
   </div>
 
   <div id="view-murid" hidden>
-    <header class="pendek"><h1>Murid</h1><p>Tambah, ubah atau padam murid. Tahap ditetapkan di Dashboard.</p></header>
+    <header class="pendek"><h1>Murid</h1><p>Tambah, ubah atau padam murid. Bacaan direkod di Dashboard.</p></header>
     <section>
       <div class="alat"><button class="utama" id="murid-baru">Tambah murid</button></div>
       <ul id="senarai"></ul>
