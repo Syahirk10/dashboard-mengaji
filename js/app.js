@@ -278,7 +278,7 @@ function gagal(teks) {
   $('muat').hidden = false;
   $('muat').innerHTML = `<h1>Data tidak dapat dimuat</h1><p>${selamat(teks)}</p><button class="utama" id="cuba">Cuba lagi</button>`;
   $('cuba').addEventListener('click', mula);
-  for (const v of ['dashboard', 'jadual', 'murid', 'lain']) $('view-' + v).hidden = true;
+  for (const v of ['dashboard', 'jadual', 'murid', 'game', 'lain']) $('view-' + v).hidden = true;
 }
 async function mula() {
   $('muat').hidden = false;
@@ -454,20 +454,28 @@ $('akaun').addEventListener('click', async () => {
 const HALAMAN = {
   dashboard: ['Dashboard', 'M3 11 12 4l9 7v9h-6v-6H9v6H3z'],
   jadual: ['Jadual', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
+  game: ['Game', 'M7 8h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.5H9A4 4 0 0 1 2 14v-1a5 5 0 0 1 5-5zM7 11v4M5 13h4M16 12h.01M18 14h.01'],
   modul: ['Modul', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', 'Bahan pengajaran Iqra 1 hingga 6 dan Al-Quran 30 juzuk.'],
   murid: ['Murid', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7', 'Profil setiap murid, kehadiran dan sejarah bacaan.']
 };
+let halamanLama = '';
 function tukar(atas = true) {
-  const h = location.hash.slice(1), p = HALAMAN[h] ? h : 'dashboard';
+  // #game-belon membuka game belon di atas halaman Game
+  const [h, main] = location.hash.slice(1).split('-'), p = HALAMAN[h] ? h : 'dashboard';
   $('nav').innerHTML = Object.entries(HALAMAN).map(([k, [n, ikon]]) =>
     `<a href="#${k}"${k === p ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ikon}"/></svg>${n}</a>`).join('');
   const lain = !!HALAMAN[p][2] && !(p === 'murid' && urus());
   $('view-dashboard').hidden = p !== 'dashboard';
   $('view-jadual').hidden = p !== 'jadual';
   $('view-murid').hidden = p !== 'murid' || lain;
+  $('view-game').hidden = p !== 'game';
+  if (p === 'game') GAME.senarai();
+  if (p === 'game' && main) GAME.buka(main); else GAME.tutup();
   $('view-lain').hidden = !lain;
   if (lain) $('view-lain').innerHTML = `<h1>${HALAMAN[p][0]}</h1><p>${DB.aktif && p === 'murid' ? 'Guru perlu log masuk untuk menambah, mengubah atau memadam murid.' : 'Halaman ini belum dibina. Rancangannya: ' + HALAMAN[p][2]}</p><a class="utama" href="#dashboard">Kembali ke dashboard</a>`;
-  if (!atas) return;
+  // Keluar daripada game tidak menatal senarai ke atas
+  if (!atas || p === 'game' && p === halamanLama) return;
+  halamanLama = p;
   scrollTo(0, 0);
   if (p === 'dashboard') tatal();
 }

@@ -26,6 +26,12 @@ Di **Dashboard**, pilih hari, kemudian tekan **Set bacaan** pada kelas murid. Pi
 
 Tanda **Hadir** atau **Tidak hadir** pada setiap kelas. Tekan pilihan yang sama sekali lagi untuk membuang tanda. Tekan **Catatan** untuk menulis nota tentang murid bagi kelas itu.
 
+## Game mengaji
+
+Tab **Game** ada 10 game untuk kanak-kanak bawah 12 tahun: 4 Iqra, 4 tajwid dan 2 adab. Satu game menjadi **Game minggu ini** dan bertukar sendiri setiap Isnin. Selepas 10 minggu, giliran berulang. Ustazah boleh membuka mana-mana game pada bila-bila masa, tanpa login. Markah tidak disimpan.
+
+Huruf, hukum, contoh perkataan dan adab berada di bahagian **ISI PELAJARAN** dalam `js/game.js`. Giliran mingguan mengikut susunan `SENARAI` dalam fail yang sama.
+
 ## Tambah jadual ke kalendar telefon
 
 Buka **Jadual**, kemudian tekan **Tambah ke kalendar**. Pilih murid dan masa peringatan. Kelas masuk ke kalendar dan berulang setiap minggu, mengikut waktu Malaysia.
