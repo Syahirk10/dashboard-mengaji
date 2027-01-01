@@ -195,7 +195,7 @@ function lukisMurid() {
   const lepas = guru ? sejarah(m.id).slice(0, 6) : [];
   $('murid').style.setProperty('--w', m.warna);
   $('murid').innerHTML = `<h2>${selamat(m.nama)}</h2><p>${waktu.length} kelas seminggu</p><ul>${waktu.join('')}</ul>${!guru ? '' : `
-    <h3>Bacaan terkini</h3><p>${bacaan(posisi(m))}</p>
+    <h3>Bacaan terkini</h3><p>${bacaan(posisi(m))}</p>${posisi(m).modul === 'iqra' ? `<a class="utama buka-iqra" href="#modul-${posisi(m).tahap}">Buka latihan Iqra ${posisi(m).tahap}</a>` : ''}
     ${lepas.length ? `<h3>Rekod kelas</h3><ul class="lepas">${lepas.map(r => `<li><span>${tarikhPendek(r.tarikh)}${r.slot ? `, kelas ganti ${nombor(r.slot)} ${bahagian(r.slot)}` : ''}</span>${r.modul ? `<b>${bacaan(r)}</b>` : ''}<p class="waktu">${tanda(r)}</p>${r.ganti ? `<p class="waktu">${r.ganti === 'ya' ? 'Diganti: ' + waktuGanti(r) : 'Tidak diganti'}</p>` : ''}${isiCatatan(r)}</li>`).join('')}</ul>` : ''}`}`;
 }
 
@@ -697,13 +697,13 @@ const HALAMAN = {
   jadual: ['Jadual', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
   report: ['Report', 'M4 20h16M7 16v-5M12 16V5M17 16v-8', 'Kehadiran murid setiap bulan.'],
   game: ['Game', 'M7 8h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.5H9A4 4 0 0 1 2 14v-1a5 5 0 0 1 5-5zM7 11v4M5 13h4M16 12h.01M18 14h.01'],
-  modul: ['Modul', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', 'Bahan pengajaran Iqra 1 hingga 6 dan Al-Quran 30 juzuk.'],
+  modul: ['Modul', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14'],
   murid: ['Murid', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7', 'Profil setiap murid, kehadiran dan sejarah bacaan.']
 };
 let halamanLama = '';
 function tukar(atas = true) {
-  // #game-belon membuka game belon di atas halaman Game
-  const [h, main] = location.hash.slice(1).split('-'), p = HALAMAN[h] ? h : 'dashboard';
+  // #game-belon membuka game belon di atas halaman Game. #modul-3-2 membuka Iqra 3, pelajaran 2.
+  const [h, main, sub] = location.hash.slice(1).split('-'), p = HALAMAN[h] ? h : 'dashboard';
   $('nav').innerHTML = Object.entries(HALAMAN).map(([k, [n, ikon]]) =>
     `<a href="#${k}"${k === p ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ikon}"/></svg>${n}</a>`).join('');
   const lain = !!HALAMAN[p][2] && !(p === 'murid' && urus()) && !(p === 'report' && guru);
@@ -714,8 +714,10 @@ function tukar(atas = true) {
   $('view-game').hidden = p !== 'game';
   if (p === 'game') GAME.senarai();
   if (p === 'game' && main) GAME.buka(main); else GAME.tutup();
+  $('view-modul').hidden = p !== 'modul';
+  if (p === 'modul') { if (main) IQRA.buka(main, sub); else IQRA.senarai(); }
   $('view-lain').hidden = !lain;
-  if (lain) $('view-lain').innerHTML = `<h1>${HALAMAN[p][0]}</h1><p>${p === 'report' ? 'Guru perlu log masuk untuk melihat report kehadiran.' : DB.aktif && p === 'murid' ? 'Guru perlu log masuk untuk menambah, mengubah atau memadam murid.' : 'Halaman ini belum dibina. Rancangannya: ' + HALAMAN[p][2]}</p><a class="utama" href="#dashboard">Kembali ke dashboard</a>`;
+  if (lain) $('view-lain').innerHTML = `<h1>${HALAMAN[p][0]}</h1><p>${p === 'report' ? 'Guru perlu log masuk untuk melihat report kehadiran.' : DB.aktif ? 'Guru perlu log masuk untuk menambah, mengubah atau memadam murid.' : 'Halaman ini belum dibina. Rancangannya: ' + HALAMAN[p][2]}</p><a class="utama" href="#dashboard">Kembali ke dashboard</a>`;
   // Keluar daripada game tidak menatal senarai ke atas
   if (!atas || p === 'game' && p === halamanLama) return;
   halamanLama = p;

@@ -1,0 +1,37 @@
+/* ---------- Modul Iqra 1 hingga 6 ---------- */
+#view-modul .ar{font-family:"Scheherazade New","Noto Naskh Arabic",serif;font-weight:500;font-style:normal}
+.jilid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 20px}
+.jilid a{display:grid;gap:2px;color:inherit;text-decoration:none;border-radius:12px}
+.jilid strong{font-weight:600;font-size:17px;line-height:1.3;margin-top:10px}.jilid small{font-size:15px;color:var(--lembut)}
+.kulit{display:flex;flex-direction:column;justify-content:space-between;height:190px;padding:16px 18px;border-radius:6px 12px 12px 6px;background:linear-gradient(90deg,#08272d2e 0 10px,transparent 10px),var(--c);color:#08272d}
+.kulit b{font:600 26px/1.1 "Reem Kufi",sans-serif;padding-left:8px}.kulit i{font-size:60px;line-height:1.5;align-self:flex-end;white-space:nowrap}
+.jilid a:hover .kulit{box-shadow:0 0 0 3px var(--kuat)}
+.nota-iqra{margin-top:32px;max-width:70ch;color:var(--lembut)}
+
+.baca .alat{margin-bottom:24px}.baca .alat label{font-weight:600}
+.baca .alat select{flex:0 1 340px;width:auto}
+.baca a.kedua{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-decoration:none}
+#iq-tajuk{font-size:28px;outline:0}.bilangan{color:var(--lembut);margin:4px 0 20px}
+.helaian{display:grid;gap:12px;--s:52px}
+.helaian[data-saiz="1"]{--s:68px}.helaian[data-saiz="2"]{--s:88px}
+.larik{display:flex;flex-wrap:wrap;gap:12px}
+.larik button{flex:1 1 auto;min-width:min(112px,100%);padding:0 18px 8px;border-radius:12px;background:var(--panel);color:var(--ink);font-size:var(--s);line-height:1.75;text-align:center;word-spacing:.12em}
+.larik button:hover{box-shadow:inset 0 0 0 2px var(--garis)}
+.larik [aria-pressed=true]{background:var(--c);color:#08272d;box-shadow:none}
+.waqaf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:12px;margin:0}
+.waqaf div{display:flex;align-items:center;gap:20px;padding:4px 20px;border-radius:12px;background:var(--panel)}
+.waqaf dt{flex:0 0 72px;text-align:center;font-size:calc(var(--s)*1.1);line-height:1.8}.waqaf dd{margin:0;font-weight:500}
+.ajar{margin:28px 0;max-width:70ch}.ajar h3{font-size:18px;margin-bottom:6px}.ajar p+p{margin-top:10px}
+.lompat{display:flex;justify-content:space-between;gap:12px}
+#view-modul .lompat a{min-height:52px}
+#murid .buka-iqra{justify-self:start;margin-top:6px;background:#08272d;color:#fff}
+
+@media(max-width:700px){
+  .jilid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+  .kulit{height:140px;padding:12px}.kulit b{font-size:22px}.kulit i{font-size:40px}
+  .baca .alat label{position:absolute;clip-path:inset(50%)}.baca .alat select{flex:1 1 100%;order:3}
+  /* Semasa membaca, jalur atas dikecilkan supaya latihan kelihatan terus */
+  #view-modul:has(.baca) header{padding-block:14px}#view-modul:has(.baca) header h1{font-size:22px;margin:0}#view-modul:has(.baca) header p{display:none}#view-modul:has(.baca) section{padding-top:16px}
+  .helaian{gap:8px;--s:40px}.helaian[data-saiz="1"]{--s:52px}.helaian[data-saiz="2"]{--s:68px}
+  .larik{gap:8px}.larik button{min-width:min(76px,100%);padding:0 10px 6px}
+}
