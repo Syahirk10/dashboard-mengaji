@@ -8,11 +8,12 @@ Dashboard dan jadual untuk guru mengaji, dibina dengan HTML, CSS dan JavaScript.
 2. Buka **Authentication**, **Users**, **Add user**, **Create new user**. Isi emel dan kata laluan guru.
 3. Kembali ke **SQL Editor**, tampal `database/2-daftar-guru.sql`, tukar emel di dalamnya, kemudian tekan **Run**. Ulang untuk setiap guru.
 4. Tampal `database/3-muka-surat.sql` dalam **SQL Editor**, kemudian tekan **Run**. Hasil yang betul ialah 3.
-5. Isi Project URL dan publishable key dalam `js/config.js`.
+5. Tampal `database/4-catatan.sql` dengan cara yang sama. Hasil yang betul ialah 1.
+6. Isi Project URL dan publishable key dalam `js/config.js`.
 
 Jangan sekali-kali letak secret key, kata laluan pangkalan data atau emel guru dalam repositori ini.
 
-| | Nama dan jadual | Rekod kehadiran dan bacaan |
+| | Nama dan jadual | Rekod kehadiran, bacaan dan catatan |
 |---|---|---|
 | Pelawat | Lihat | Tidak nampak |
 | Guru berdaftar | Lihat, tambah, ubah, padam | Lihat, tambah, ubah, padam |
@@ -22,6 +23,8 @@ Selepas disambungkan, murid dan kelas diubah melalui butang dalam laman. `js/dat
 ## Rekod bacaan setiap kelas
 
 Di **Dashboard**, pilih hari, kemudian tekan **Set bacaan** pada kelas murid. Pilih Iqra 1 hingga 6 atau Al-Quran juzuk 1 hingga 30, isi muka surat, kemudian tekan **Simpan**. Murid turut ditanda Hadir. Borang seterusnya bermula daripada bacaan kelas yang lepas.
+
+Tanda **Hadir** atau **Tidak hadir** pada setiap kelas. Tekan pilihan yang sama sekali lagi untuk membuang tanda. Tekan **Catatan** untuk menulis nota tentang murid bagi kelas itu.
 
 ## Tambah jadual ke kalendar telefon
 
