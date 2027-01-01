@@ -34,6 +34,16 @@ const DB = (() => {
     return data;
   };
   const jam = t => t.slice(0, 5);
+  // Supabase memulangkan paling banyak 1000 baris sekali, jadi rekod dibaca sehingga habis supaya report bulan lama lengkap
+  const semuaRekod = async () => {
+    const data = [];
+    for (;;) {
+      const a = semak(await klien.from('rekod').select('murid_id,tarikh,slot,hadir,hadir_pada,catatan,catatan_pada,modul,tahap,muka,ganti,ganti_tarikh,ganti_slot')
+        .order('tarikh', { ascending: false }).order('murid_id').order('slot').range(data.length, data.length + 999));
+      data.push(...a);
+      if (a.length < 1000) return { data };
+    }
+  };
 
   return {
     aktif: true,
@@ -48,7 +58,7 @@ const DB = (() => {
         klien.from('murid').select('id,nama,warna').order('id'),
         klien.from('jadual').select('id,murid_id,hari,mula,tamat').order('mula'),
         guru ? klien.from('tahap').select('murid_id,modul,tahap').in('modul', ['iqra', 'quran']) : { data: [] },
-        guru ? klien.from('rekod').select('murid_id,tarikh,slot,hadir,hadir_pada,catatan,catatan_pada,modul,tahap,muka,ganti,ganti_tarikh,ganti_slot').order('tarikh', { ascending: false }).limit(1000) : { data: [] }
+        guru ? semuaRekod() : { data: [] }
       ])).map(semak);
       const ikut = new Map(tahap.map(t => [t.murid_id, t]));
       return {

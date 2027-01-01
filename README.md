@@ -35,6 +35,20 @@ Selepas **Tidak hadir** ditanda, pilih **Reschedule** atau **Tidak reschedule**.
 
 Kelas ganti muncul di **Dashboard** pada harinya dan boleh ditanda seperti kelas biasa. Jadual mingguan tidak berubah. Kelas ganti hanya dilihat oleh guru.
 
+## Report kehadiran
+
+Tab **Report** dibuka selepas guru log masuk. Pilih bulan, kemudian **Semua murid** atau seorang murid. Tekan **Muat turun Excel** untuk fail `.xlsx` dengan dua helaian: **Ringkasan** dan **Setiap kelas**, atau **Muat turun PDF** untuk dicetak atau dihantar. Tulisan dalam PDF ialah gambar dan tidak boleh disalin.
+
+| | Cara kira |
+|---|---|
+| Hadir, Tidak hadir | Kelas mingguan yang ditanda dalam bulan itu |
+| Reschedule | Kelas Tidak hadir yang diberi waktu ganti |
+| Ganti hadir | Kelas ganti yang dihadiri, dikira pada bulan kelas asal |
+| Kehadiran | (Hadir + Ganti hadir) / (Hadir + Tidak hadir) |
+| Belum ditanda | Kelas yang sudah lepas tanpa tanda, mengikut jadual semasa. Tidak masuk dalam peratus |
+
+Kelas yang diganti kekal dikira sebagai Tidak hadir. Fail Excel dan PDF mengandungi nama, kehadiran dan catatan murid, jadi simpan dan kongsi dengan berhati-hati.
+
 ## Game mengaji
 
 Tab **Game** ada 10 game untuk kanak-kanak bawah 12 tahun: 4 Iqra, 4 tajwid dan 2 adab. Satu game menjadi **Game minggu ini** dan bertukar sendiri setiap Isnin. Selepas 10 minggu, giliran berulang. Ustazah boleh membuka mana-mana game pada bila-bila masa, tanpa login. Markah tidak disimpan.

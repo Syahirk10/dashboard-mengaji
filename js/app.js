@@ -247,6 +247,124 @@ function lukisSenarai() {
   }).join('') || '<li class="kosong">Belum ada murid. Tekan Tambah murid untuk bermula.</li>';
 }
 
+/* ---------- Halaman Report (guru sahaja) ---------- */
+const report = { bulan: isoTarikh(kini).slice(0, 7), murid: '' };
+const namaBulan = b => `${BULAN[+b.slice(5) - 1]} ${b.slice(0, 4)}`;
+const peratus = n => n === null ? '–' : Math.round(n * 100) + '%';
+function kiraReport() {
+  const n = new Date();
+  return senarai.filter(m => !report.murid || m.id === report.murid)
+    .map(m => ({ m, ...REPORT.kira({ murid: m.id, bulan: report.bulan, rekod, slot: SLOT, hariIni: isoTarikh(n), jam: isoJam(n) }) }));
+}
+const kemajuan = x => !x.bacaAkhir ? 'Belum direkod' : bacaan(x.bacaMula) === bacaan(x.bacaAkhir) ? bacaan(x.bacaAkhir) : `${bacaan(x.bacaMula)} hingga ${bacaan(x.bacaAkhir)}`;
+const waktuKelas = ({ r, kelas }) => r.slot ? julatPenuh(r.slot) : kelas ? `${julat(kelas)} ${bahagian(kelas[0])}` : '';
+const asalGanti = r => r.slot ? diganti().find(x => x.murid === r.murid && x.gantiTarikh === r.tarikh && x.gantiSlot === r.slot) : null;
+const statusKelas = r => r.hadir ? 'Hadir' : r.hadir === false ? 'Tidak hadir' : 'Belum ditanda';
+function statusGanti(r) {
+  if (r.hadir !== false) return '';
+  if (r.ganti !== 'ya') return r.ganti ? 'Tidak reschedule' : 'Reschedule belum diputuskan';
+  const g = rekodGanti(r);
+  return `Reschedule ke ${waktuGanti(r)} (${g ? statusKelas(g).toLowerCase() : 'belum ditanda'})`;
+}
+// Gabung bahagian yang bukan sifar: "2 sudah diganti, 1 menunggu"
+const senaraiKira = a => a.filter(x => x[0]).map(x => x.join(' ')).join(', ');
+const kadReport = j => [
+  ['Hadir', j.hadir, `daripada ${j.hadir + j.tidak} kelas ditanda`],
+  ['Tidak hadir', j.tidak, senaraiKira([[j.reschedule, 'reschedule'], [j.tidakGanti, 'tidak reschedule'], [j.belumPutus, 'belum diputuskan']])],
+  ['Reschedule', j.reschedule, senaraiKira([[j.gantiHadir, 'sudah diganti'], [j.menunggu, 'menunggu'], [j.terlepas, 'ganti tidak hadir']])],
+  ['Kehadiran', peratus(j.peratus), j.gantiHadir ? `termasuk ${j.gantiHadir} kelas ganti` : '']
+];
+function lukisReport() {
+  if (!guru) { $('report-isi').innerHTML = ''; return; }
+  if (!cari(report.murid)) report.murid = '';
+  const pil = (v, t, on) => `<option value="${v}"${on ? ' selected' : ''}>${selamat(t)}</option>`, bulan = REPORT.bulan(rekod, isoTarikh(new Date()).slice(0, 7));
+  if (!bulan.includes(report.bulan)) report.bulan = bulan[0];
+  $('p-bulan').innerHTML = bulan.map(b => pil(b, namaBulan(b), b === report.bulan)).join('');
+  $('p-murid').innerHTML = pil('', 'Semua murid', !report.murid) + senarai.map(m => pil(m.id, m.nama, m.id === report.murid)).join('');
+  const a = kiraReport(), j = REPORT.jumlah(a), satu = report.murid && a[0];
+  $('p-excel').disabled = $('p-pdf').disabled = !a.length;
+  const kad = (tajuk, nilai, nota) => `<div><dt>${tajuk}</dt><dd><b>${nilai}</b><span>${nota}</span></dd></div>`;
+  $('report-isi').innerHTML = `<h2>${satu ? selamat(satu.m.nama) : 'Semua murid'}, ${namaBulan(report.bulan)}</h2>
+    <dl class="angka">${kadReport(j).map(x => kad(...x)).join('')}</dl>
+    ${j.belum ? `<p class="ingat">${j.belum} kelas yang sudah lepas belum ditanda. Kelas ini tidak masuk dalam peratus.</p>` : ''}
+    ${!a.length ? '<p class="kosong">Belum ada murid.</p>' : satu ? `<h3>Kemajuan bacaan</h3><p>${kemajuan(satu)}</p><h3>Setiap kelas</h3>
+    ${satu.baris.length ? `<ul class="kelas-report" style="--w:${satu.m.warna}">${satu.baris.map(x => { const r = x.r, asal = asalGanti(r), g = statusGanti(r); return `<li>
+        <div><b>${tarikhPendek(r.tarikh)}</b><span>${waktuKelas(x)}</span>${r.slot ? `<span>Kelas ganti${asal ? ' untuk ' + tarikhPendek(asal.tarikh) : ''}</span>` : ''}</div>
+        <strong class="${r.hadir ? 'ya' : r.hadir === false ? 'tak' : ''}">${statusKelas(r)}</strong>
+        <div>${r.modul ? `<p>${bacaan(r)}</p>` : ''}${g ? `<p>${g}</p>` : ''}${r.catatan ? `<p class="catatan">${selamat(r.catatan)}</p>` : ''}</div></li>`; }).join('')}</ul>` : '<p class="kosong">Tiada rekod kelas pada bulan ini.</p>'}`
+    : `<table><thead><tr><th scope="col">Murid</th><th scope="col">Hadir</th><th scope="col">Tidak hadir</th><th scope="col">Reschedule</th><th scope="col">Ganti hadir</th><th scope="col">Kehadiran</th></tr></thead>
+      <tbody>${a.map(x => `<tr style="--w:${x.m.warna}"><th scope="row"><button id="p-m-${x.m.id}" data-report="${x.m.id}" aria-label="Lihat report ${selamat(x.m.nama)}">${selamat(x.m.nama)}</button><small>${x.baris.length ? `Bacaan: ${x.bacaAkhir ? kemajuan(x) : 'belum direkod'}` : 'Tiada rekod bulan ini'}${x.belum ? `. ${x.belum} belum ditanda` : ''}</small></th>
+        ${[['Hadir', x.hadir], ['Tidak hadir', x.tidak], ['Reschedule', x.reschedule], ['Ganti hadir', x.gantiHadir], ['Kehadiran', peratus(x.peratus)]].map(([t, n]) => `<td data-t="${t}">${n}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <p class="kosong">Tekan nama murid untuk melihat setiap kelas, bacaan dan catatannya.</p>`}`;
+}
+const CARA_KIRA = [
+  'Hadir dan Tidak hadir ialah kelas mingguan yang ditanda dalam bulan ini.',
+  'Reschedule ialah kelas Tidak hadir yang diberi waktu ganti. Ganti hadir ialah kelas ganti yang dihadiri.',
+  'Kelas yang diganti kekal dikira sebagai Tidak hadir, tetapi menaikkan peratus Kehadiran apabila kelas gantinya dihadiri.',
+  'Kehadiran = (Hadir + Ganti hadir) / (Hadir + Tidak hadir).',
+  'Kelas ganti dikira pada bulan kelas asal, walaupun diadakan pada bulan lain.',
+  'Belum ditanda dikira daripada jadual mingguan semasa dan tidak masuk dalam peratus.'
+];
+const failReport = jenis => ['report-mengaji', report.bulan, report.murid && cari(report.murid).nama.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')].filter(Boolean).join('-') + jenis;
+const kelasReport = a => a.flatMap(x => x.baris.map(b => [x.m, b])).sort((p, q) => p[1].r.tarikh.localeCompare(q[1].r.tarikh));
+async function muatPdf() {
+  const a = kiraReport(), j = REPORT.jumlah(a), satu = report.murid && a[0], W = PDF.WARNA, tajuk = `Report kehadiran ${namaBulan(report.bulan)}`;
+  // Kanvas tidak menunggu fon sendiri
+  await Promise.all(['400 10px Figtree', '600 10px Figtree'].map(f => document.fonts.load(f).catch(() => {})));
+  const p = PDF.kertas(`${NAMA_KELAS}. ${tajuk}`), L = (nama, lebar, tengah) => ({ nama, lebar, tengah });
+  p.teks(tajuk, { saiz: 20, tebal: true, warna: W.hijau });
+  p.teks(satu ? satu.m.nama : 'Semua murid', { saiz: 13, tebal: true });
+  p.teks(`${NAMA_KELAS}. Dimuat turun ${tarikhPendek(isoTarikh(new Date()))} ${new Date().getFullYear()}`, { saiz: 9, warna: W.lembut });
+  p.kad(kadReport(j));
+  if (j.belum) p.teks(`${j.belum} kelas yang sudah lepas belum ditanda. Kelas ini tidak masuk dalam peratus.`, { atas: 4, warna: W.merah });
+  if (satu) p.teks(`Bacaan: ${kemajuan(satu)}`, { atas: 4 });
+  else {
+    const angka = x => [x.hadir, x.tidak, x.reschedule, x.gantiHadir, peratus(x.peratus)];
+    p.jadual([L('Murid', 90), L('Hadir', 44, 1), L('Tidak hadir', 62, 1), L('Reschedule', 64, 1), L('Ganti hadir', 62, 1), L('Kehadiran', 60, 1), L('Bacaan', 150)],
+      [...a.map(x => [{ t: x.m.nama, tebal: true }, ...angka(x), kemajuan(x)]), ['Jumlah', ...angka(j), '']], { jumlah: true });
+  }
+  const baris = kelasReport(a);
+  p.teks('Setiap kelas', { saiz: 13, tebal: true, atas: 14 });
+  if (!baris.length) p.teks('Tiada rekod kelas pada bulan ini.', { warna: W.lembut });
+  else p.jadual([L('Tarikh', 130), ...(satu ? [] : [L('Murid', 80)]), L('Status', 76), L('Bacaan, reschedule dan catatan', 250)], baris.map(([m, b]) => {
+    const r = b.r, asal = asalGanti(r);
+    return [[tarikhPendek(r.tarikh), waktuKelas(b), r.slot && 'Kelas ganti' + (asal ? ' untuk ' + tarikhPendek(asal.tarikh) : '')].filter(Boolean).join('\n'), ...(satu ? [] : [{ t: m.nama, tebal: true }]),
+      { t: statusKelas(r), tebal: true, warna: r.hadir ? W.hijau : r.hadir === false ? W.merah : W.lembut }, [r.modul && bacaan(r), statusGanti(r), r.catatan].filter(Boolean).join('\n')];
+  }));
+  p.teks('Cara kira', { saiz: 9, tebal: true, warna: W.lembut, atas: 12 });
+  for (const t of CARA_KIRA) p.teks(t, { saiz: 8.5, warna: W.lembut });
+  EXCEL.muatTurun(p.siap(), failReport('.pdf'));
+}
+function muatExcel() {
+  const a = kiraReport(), j = REPORT.jumlah(a), kep = s => s.map(n => ({ n, g: 'kepala' })), t = n => ({ n, g: 'teks' }), no = n => ({ n, g: 'nombor' });
+  const nama = report.murid ? cari(report.murid).nama : 'Semua murid', mula = 6, akhir = mula + a.length - 1;
+  const rumus = b => `IF(B${b}+C${b}=0,"–",(B${b}+E${b})/(B${b}+C${b}))`, kosong = n => n === null ? '–' : n;
+  const kiraan = x => [x.hadir, x.tidak, x.reschedule, x.gantiHadir, x.menunggu, x.terlepas, x.tidakGanti, x.belumPutus, x.belum];
+  const ringkasan = [
+    [{ n: `Report kehadiran ${namaBulan(report.bulan)}`, g: 'tajuk' }], [NAMA_KELAS], [`Murid: ${nama}`], [{ n: `Dimuat turun ${tarikhPendek(isoTarikh(new Date()))} ${new Date().getFullYear()}`, g: 'kecil' }],
+    kep(['Murid']).concat(['Hadir', 'Tidak hadir', 'Reschedule', 'Ganti hadir', 'Ganti menunggu', 'Ganti tidak hadir', 'Tidak reschedule', 'Belum diputuskan', 'Belum ditanda', 'Kehadiran'].map(n => ({ n, g: 'kepalaTengah' })), kep(['Bacaan awal bulan', 'Bacaan akhir bulan'])),
+    ...a.map((x, i) => [t(x.m.nama), ...kiraan(x).map(no), { n: kosong(x.peratus), g: 'peratus', f: rumus(mula + i) }, t(x.bacaMula ? bacaan(x.bacaMula) : ''), t(x.bacaAkhir ? bacaan(x.bacaAkhir) : '')]),
+    ...(a.length > 1 ? [[{ n: 'Jumlah', g: 'jumlahTeks' }, ...kiraan(j).map((n, i) => ({ n, g: 'jumlah', f: `SUM(${EXCEL.lajur(i + 1)}${mula}:${EXCEL.lajur(i + 1)}${akhir})` })), { n: kosong(j.peratus), g: 'jumlahPeratus', f: rumus(akhir + 1) }]] : []),
+    [], [{ n: 'Cara kira', g: 'kecil' }], ...CARA_KIRA.map(n => [{ n, g: 'kecil' }])
+  ];
+  const baris = kelasReport(a);
+  const kelas = [
+    kep(['Tarikh', 'Hari', 'Waktu kelas', 'Murid', 'Jenis kelas', 'Status', 'Waktu direkod', 'Reschedule', 'Bacaan', 'Catatan']),
+    ...baris.map(([m, b]) => { const r = b.r, asal = asalGanti(r); return [{ n: EXCEL.tarikh(r.tarikh), g: 'tarikh' }, t(HARI[hariTarikh(r.tarikh)]), t(waktuKelas(b)), t(m.nama),
+      t(r.slot ? 'Kelas ganti' + (asal ? ' untuk ' + tarikhPendek(asal.tarikh) : '') : 'Kelas mingguan'), t(statusKelas(r)),
+      r.hadir !== null && r.hadirPada ? { n: EXCEL.masa(new Date(r.hadirPada)), g: 'masa' } : t(''), t(statusGanti(r)), t(r.modul ? bacaan(r) : ''), t(r.catatan)]; })
+  ];
+  EXCEL.muatTurun(EXCEL.bina([
+    { nama: 'Ringkasan', lebar: [22, 9, 9, 12, 9, 11, 11, 12, 12, 10, 11, 30, 30], baris: ringkasan },
+    { nama: 'Setiap kelas', lebar: [12, 10, 21, 18, 26, 14, 21, 44, 32, 44], baris: kelas, beku: 1, tapis: `A1:J${kelas.length}` }
+  ]), failReport('.xlsx'));
+}
+$('view-report').addEventListener('change', e => {
+  if (e.target.id === 'p-bulan') report.bulan = e.target.value;
+  if (e.target.id === 'p-murid') report.murid = e.target.value;
+  lukis();
+});
+
 function lukis() {
   const fokus = document.activeElement && document.activeElement.id;
   pilihMurid();
@@ -259,7 +377,7 @@ function lukis() {
   $('mod').textContent = !DB.aktif ? 'Mock up. Rekod belum disimpan.' : guru ? '' : 'Paparan umum. Guru perlu log masuk untuk merekod.';
   $('kaki').textContent = !DB.aktif ? 'Mock up. Rekod kehadiran, bacaan dan catatan hilang apabila halaman dimuat semula.'
     : guru ? 'Setiap perubahan disimpan terus dalam pangkalan data.' : 'Rekod kehadiran, bacaan dan catatan hanya boleh dilihat oleh guru.';
-  lukisSenarai(); lukisHari(); lukisSlot(); lukisGanti(); lukisMurid(); lukisModul(); lukisCatatan(); lukisJadual();
+  lukisSenarai(); lukisHari(); lukisSlot(); lukisGanti(); lukisMurid(); lukisModul(); lukisCatatan(); lukisJadual(); lukisReport();
   if (fokus && $(fokus)) $(fokus).focus({ preventScroll: true });
 }
 // Pada telefon, jalur minggu ditatal supaya hari yang dipilih kelihatan
@@ -281,6 +399,9 @@ document.querySelector('main').addEventListener('click', e => {
   if (b.id === 'kelas-baru') return borangKelas();
   if (b.id === 'ke-kalendar') return borangKalendar();
   if (b.id === 'murid-baru') return borangMurid();
+  if (b.id === 'p-excel') return muatExcel();
+  if (b.id === 'p-pdf') return muatPdf().catch(() => nota('PDF tidak dapat dibina. Cuba lagi, atau muat turun Excel.'));
+  if (d.report) { report.murid = d.report; lukis(); return $('p-murid').focus(); }
   if (d.ubah) return borangMurid(d.ubah);
   if (d.set) { murid = d.set; lukis(); return borangBacaan(d.set, d.slot); }
   if (d.catatan) { murid = d.catatan; lukis(); return borangCatatan(d.catatan, d.slot); }
@@ -351,7 +472,7 @@ function gagal(teks) {
   $('muat').hidden = false;
   $('muat').innerHTML = `<h1>Data tidak dapat dimuat</h1><p>${selamat(teks)}</p><button class="utama" id="cuba">Cuba lagi</button>`;
   $('cuba').addEventListener('click', mula);
-  for (const v of ['dashboard', 'jadual', 'murid', 'game', 'lain']) $('view-' + v).hidden = true;
+  for (const v of ['dashboard', 'jadual', 'murid', 'report', 'game', 'lain']) $('view-' + v).hidden = true;
 }
 async function mula() {
   $('muat').hidden = false;
@@ -574,6 +695,7 @@ $('akaun').addEventListener('click', async () => {
 const HALAMAN = {
   dashboard: ['Dashboard', 'M3 11 12 4l9 7v9h-6v-6H9v6H3z'],
   jadual: ['Jadual', 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5'],
+  report: ['Report', 'M4 20h16M7 16v-5M12 16V5M17 16v-8', 'Kehadiran murid setiap bulan.'],
   game: ['Game', 'M7 8h10a5 5 0 0 1 5 5v1a4 4 0 0 1-7 2.5H9A4 4 0 0 1 2 14v-1a5 5 0 0 1 5-5zM7 11v4M5 13h4M16 12h.01M18 14h.01'],
   modul: ['Modul', 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', 'Bahan pengajaran Iqra 1 hingga 6 dan Al-Quran 30 juzuk.'],
   murid: ['Murid', 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 0 1 0 7M18 14c3 1 4 3 4 7', 'Profil setiap murid, kehadiran dan sejarah bacaan.']
@@ -584,15 +706,16 @@ function tukar(atas = true) {
   const [h, main] = location.hash.slice(1).split('-'), p = HALAMAN[h] ? h : 'dashboard';
   $('nav').innerHTML = Object.entries(HALAMAN).map(([k, [n, ikon]]) =>
     `<a href="#${k}"${k === p ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ikon}"/></svg>${n}</a>`).join('');
-  const lain = !!HALAMAN[p][2] && !(p === 'murid' && urus());
+  const lain = !!HALAMAN[p][2] && !(p === 'murid' && urus()) && !(p === 'report' && guru);
   $('view-dashboard').hidden = p !== 'dashboard';
   $('view-jadual').hidden = p !== 'jadual';
   $('view-murid').hidden = p !== 'murid' || lain;
+  $('view-report').hidden = p !== 'report' || lain;
   $('view-game').hidden = p !== 'game';
   if (p === 'game') GAME.senarai();
   if (p === 'game' && main) GAME.buka(main); else GAME.tutup();
   $('view-lain').hidden = !lain;
-  if (lain) $('view-lain').innerHTML = `<h1>${HALAMAN[p][0]}</h1><p>${DB.aktif && p === 'murid' ? 'Guru perlu log masuk untuk menambah, mengubah atau memadam murid.' : 'Halaman ini belum dibina. Rancangannya: ' + HALAMAN[p][2]}</p><a class="utama" href="#dashboard">Kembali ke dashboard</a>`;
+  if (lain) $('view-lain').innerHTML = `<h1>${HALAMAN[p][0]}</h1><p>${p === 'report' ? 'Guru perlu log masuk untuk melihat report kehadiran.' : DB.aktif && p === 'murid' ? 'Guru perlu log masuk untuk menambah, mengubah atau memadam murid.' : 'Halaman ini belum dibina. Rancangannya: ' + HALAMAN[p][2]}</p><a class="utama" href="#dashboard">Kembali ke dashboard</a>`;
   // Keluar daripada game tidak menatal senarai ke atas
   if (!atas || p === 'game' && p === halamanLama) return;
   halamanLama = p;
