@@ -268,6 +268,12 @@ function statusGanti(r) {
 }
 // Gabung bahagian yang bukan sifar: "2 sudah diganti, 1 menunggu"
 const senaraiKira = a => a.filter(x => x[0]).map(x => x.join(' ')).join(', ');
+const kadReport = j => [
+  ['Hadir', j.hadir, `daripada ${j.hadir + j.tidak} kelas ditanda`],
+  ['Tidak hadir', j.tidak, senaraiKira([[j.reschedule, 'reschedule'], [j.tidakGanti, 'tidak reschedule'], [j.belumPutus, 'belum diputuskan']])],
+  ['Reschedule', j.reschedule, senaraiKira([[j.gantiHadir, 'sudah diganti'], [j.menunggu, 'menunggu'], [j.terlepas, 'ganti tidak hadir']])],
+  ['Kehadiran', peratus(j.peratus), j.gantiHadir ? `termasuk ${j.gantiHadir} kelas ganti` : '']
+];
 function lukisReport() {
   if (!guru) { $('report-isi').innerHTML = ''; return; }
   if (!cari(report.murid)) report.murid = '';
@@ -276,13 +282,10 @@ function lukisReport() {
   $('p-bulan').innerHTML = bulan.map(b => pil(b, namaBulan(b), b === report.bulan)).join('');
   $('p-murid').innerHTML = pil('', 'Semua murid', !report.murid) + senarai.map(m => pil(m.id, m.nama, m.id === report.murid)).join('');
   const a = kiraReport(), j = REPORT.jumlah(a), satu = report.murid && a[0];
-  $('p-excel').disabled = !a.length;
+  $('p-excel').disabled = $('p-pdf').disabled = !a.length;
   const kad = (tajuk, nilai, nota) => `<div><dt>${tajuk}</dt><dd><b>${nilai}</b><span>${nota}</span></dd></div>`;
   $('report-isi').innerHTML = `<h2>${satu ? selamat(satu.m.nama) : 'Semua murid'}, ${namaBulan(report.bulan)}</h2>
-    <dl class="angka">${kad('Hadir', j.hadir, `daripada ${j.hadir + j.tidak} kelas ditanda`)}
-      ${kad('Tidak hadir', j.tidak, senaraiKira([[j.reschedule, 'reschedule'], [j.tidakGanti, 'tidak reschedule'], [j.belumPutus, 'belum diputuskan']]))}
-      ${kad('Reschedule', j.reschedule, senaraiKira([[j.gantiHadir, 'sudah diganti'], [j.menunggu, 'menunggu'], [j.terlepas, 'ganti tidak hadir']]))}
-      ${kad('Kehadiran', peratus(j.peratus), j.gantiHadir ? `termasuk ${j.gantiHadir} kelas ganti` : '')}</dl>
+    <dl class="angka">${kadReport(j).map(x => kad(...x)).join('')}</dl>
     ${j.belum ? `<p class="ingat">${j.belum} kelas yang sudah lepas belum ditanda. Kelas ini tidak masuk dalam peratus.</p>` : ''}
     ${!a.length ? '<p class="kosong">Belum ada murid.</p>' : satu ? `<h3>Kemajuan bacaan</h3><p>${kemajuan(satu)}</p><h3>Setiap kelas</h3>
     ${satu.baris.length ? `<ul class="kelas-report" style="--w:${satu.m.warna}">${satu.baris.map(x => { const r = x.r, asal = asalGanti(r), g = statusGanti(r); return `<li>
@@ -302,6 +305,36 @@ const CARA_KIRA = [
   'Kelas ganti dikira pada bulan kelas asal, walaupun diadakan pada bulan lain.',
   'Belum ditanda dikira daripada jadual mingguan semasa dan tidak masuk dalam peratus.'
 ];
+const failReport = jenis => ['report-mengaji', report.bulan, report.murid && cari(report.murid).nama.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')].filter(Boolean).join('-') + jenis;
+const kelasReport = a => a.flatMap(x => x.baris.map(b => [x.m, b])).sort((p, q) => p[1].r.tarikh.localeCompare(q[1].r.tarikh));
+async function muatPdf() {
+  const a = kiraReport(), j = REPORT.jumlah(a), satu = report.murid && a[0], W = PDF.WARNA, tajuk = `Report kehadiran ${namaBulan(report.bulan)}`;
+  // Kanvas tidak menunggu fon sendiri
+  await Promise.all(['400 10px Figtree', '600 10px Figtree'].map(f => document.fonts.load(f).catch(() => {})));
+  const p = PDF.kertas(`${NAMA_KELAS}. ${tajuk}`), L = (nama, lebar, tengah) => ({ nama, lebar, tengah });
+  p.teks(tajuk, { saiz: 20, tebal: true, warna: W.hijau });
+  p.teks(satu ? satu.m.nama : 'Semua murid', { saiz: 13, tebal: true });
+  p.teks(`${NAMA_KELAS}. Dimuat turun ${tarikhPendek(isoTarikh(new Date()))} ${new Date().getFullYear()}`, { saiz: 9, warna: W.lembut });
+  p.kad(kadReport(j));
+  if (j.belum) p.teks(`${j.belum} kelas yang sudah lepas belum ditanda. Kelas ini tidak masuk dalam peratus.`, { atas: 4, warna: W.merah });
+  if (satu) p.teks(`Bacaan: ${kemajuan(satu)}`, { atas: 4 });
+  else {
+    const angka = x => [x.hadir, x.tidak, x.reschedule, x.gantiHadir, peratus(x.peratus)];
+    p.jadual([L('Murid', 90), L('Hadir', 44, 1), L('Tidak hadir', 62, 1), L('Reschedule', 64, 1), L('Ganti hadir', 62, 1), L('Kehadiran', 60, 1), L('Bacaan', 150)],
+      [...a.map(x => [{ t: x.m.nama, tebal: true }, ...angka(x), kemajuan(x)]), ['Jumlah', ...angka(j), '']], { jumlah: true });
+  }
+  const baris = kelasReport(a);
+  p.teks('Setiap kelas', { saiz: 13, tebal: true, atas: 14 });
+  if (!baris.length) p.teks('Tiada rekod kelas pada bulan ini.', { warna: W.lembut });
+  else p.jadual([L('Tarikh', 130), ...(satu ? [] : [L('Murid', 80)]), L('Status', 76), L('Bacaan, reschedule dan catatan', 250)], baris.map(([m, b]) => {
+    const r = b.r, asal = asalGanti(r);
+    return [[tarikhPendek(r.tarikh), waktuKelas(b), r.slot && 'Kelas ganti' + (asal ? ' untuk ' + tarikhPendek(asal.tarikh) : '')].filter(Boolean).join('\n'), ...(satu ? [] : [{ t: m.nama, tebal: true }]),
+      { t: statusKelas(r), tebal: true, warna: r.hadir ? W.hijau : r.hadir === false ? W.merah : W.lembut }, [r.modul && bacaan(r), statusGanti(r), r.catatan].filter(Boolean).join('\n')];
+  }));
+  p.teks('Cara kira', { saiz: 9, tebal: true, warna: W.lembut, atas: 12 });
+  for (const t of CARA_KIRA) p.teks(t, { saiz: 8.5, warna: W.lembut });
+  EXCEL.muatTurun(p.siap(), failReport('.pdf'));
+}
 function muatExcel() {
   const a = kiraReport(), j = REPORT.jumlah(a), kep = s => s.map(n => ({ n, g: 'kepala' })), t = n => ({ n, g: 'teks' }), no = n => ({ n, g: 'nombor' });
   const nama = report.murid ? cari(report.murid).nama : 'Semua murid', mula = 6, akhir = mula + a.length - 1;
@@ -314,18 +347,17 @@ function muatExcel() {
     ...(a.length > 1 ? [[{ n: 'Jumlah', g: 'jumlahTeks' }, ...kiraan(j).map((n, i) => ({ n, g: 'jumlah', f: `SUM(${EXCEL.lajur(i + 1)}${mula}:${EXCEL.lajur(i + 1)}${akhir})` })), { n: kosong(j.peratus), g: 'jumlahPeratus', f: rumus(akhir + 1) }]] : []),
     [], [{ n: 'Cara kira', g: 'kecil' }], ...CARA_KIRA.map(n => [{ n, g: 'kecil' }])
   ];
-  const baris = a.flatMap(x => x.baris.map(b => [x.m, b])).sort((p, q) => p[1].r.tarikh.localeCompare(q[1].r.tarikh));
+  const baris = kelasReport(a);
   const kelas = [
     kep(['Tarikh', 'Hari', 'Waktu kelas', 'Murid', 'Jenis kelas', 'Status', 'Waktu direkod', 'Reschedule', 'Bacaan', 'Catatan']),
     ...baris.map(([m, b]) => { const r = b.r, asal = asalGanti(r); return [{ n: EXCEL.tarikh(r.tarikh), g: 'tarikh' }, t(HARI[hariTarikh(r.tarikh)]), t(waktuKelas(b)), t(m.nama),
       t(r.slot ? 'Kelas ganti' + (asal ? ' untuk ' + tarikhPendek(asal.tarikh) : '') : 'Kelas mingguan'), t(statusKelas(r)),
       r.hadir !== null && r.hadirPada ? { n: EXCEL.masa(new Date(r.hadirPada)), g: 'masa' } : t(''), t(statusGanti(r)), t(r.modul ? bacaan(r) : ''), t(r.catatan)]; })
   ];
-  const fail = ['report-mengaji', report.bulan, report.murid && nama.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')].filter(Boolean).join('-') + '.xlsx';
   EXCEL.muatTurun(EXCEL.bina([
     { nama: 'Ringkasan', lebar: [22, 9, 9, 12, 9, 11, 11, 12, 12, 10, 11, 30, 30], baris: ringkasan },
     { nama: 'Setiap kelas', lebar: [12, 10, 21, 18, 26, 14, 21, 44, 32, 44], baris: kelas, beku: 1, tapis: `A1:J${kelas.length}` }
-  ]), fail);
+  ]), failReport('.xlsx'));
 }
 $('view-report').addEventListener('change', e => {
   if (e.target.id === 'p-bulan') report.bulan = e.target.value;
@@ -368,6 +400,7 @@ document.querySelector('main').addEventListener('click', e => {
   if (b.id === 'ke-kalendar') return borangKalendar();
   if (b.id === 'murid-baru') return borangMurid();
   if (b.id === 'p-excel') return muatExcel();
+  if (b.id === 'p-pdf') return muatPdf().catch(() => nota('PDF tidak dapat dibina. Cuba lagi, atau muat turun Excel.'));
   if (d.report) { report.murid = d.report; lukis(); return $('p-murid').focus(); }
   if (d.ubah) return borangMurid(d.ubah);
   if (d.set) { murid = d.set; lukis(); return borangBacaan(d.set, d.slot); }

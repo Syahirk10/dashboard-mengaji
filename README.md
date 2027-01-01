@@ -37,7 +37,7 @@ Kelas ganti muncul di **Dashboard** pada harinya dan boleh ditanda seperti kelas
 
 ## Report kehadiran
 
-Tab **Report** dibuka selepas guru log masuk. Pilih bulan, kemudian **Semua murid** atau seorang murid. Tekan **Muat turun Excel** untuk fail `.xlsx` dengan dua helaian: **Ringkasan** dan **Setiap kelas**.
+Tab **Report** dibuka selepas guru log masuk. Pilih bulan, kemudian **Semua murid** atau seorang murid. Tekan **Muat turun Excel** untuk fail `.xlsx` dengan dua helaian: **Ringkasan** dan **Setiap kelas**, atau **Muat turun PDF** untuk dicetak atau dihantar. Tulisan dalam PDF ialah gambar dan tidak boleh disalin.
 
 | | Cara kira |
 |---|---|
@@ -47,7 +47,7 @@ Tab **Report** dibuka selepas guru log masuk. Pilih bulan, kemudian **Semua muri
 | Kehadiran | (Hadir + Ganti hadir) / (Hadir + Tidak hadir) |
 | Belum ditanda | Kelas yang sudah lepas tanpa tanda, mengikut jadual semasa. Tidak masuk dalam peratus |
 
-Kelas yang diganti kekal dikira sebagai Tidak hadir. Fail Excel mengandungi nama, kehadiran dan catatan murid, jadi simpan dan kongsi dengan berhati-hati.
+Kelas yang diganti kekal dikira sebagai Tidak hadir. Fail Excel dan PDF mengandungi nama, kehadiran dan catatan murid, jadi simpan dan kongsi dengan berhati-hati.
 
 ## Game mengaji
 
