@@ -71,6 +71,31 @@ select{font:inherit;width:100%;min-height:44px;padding:0 12px;border-radius:8px;
 .set:hover{background:var(--panel)}
 .set.ada{background:var(--panel);color:var(--ink);box-shadow:none}
 
+/* Waktu rekod dan kelas ganti */
+small{font-size:13px}
+.orang time small{display:block;font-weight:600}
+#slot .waktu{flex:1 1 100%;padding:0 16px;font-size:15px;color:var(--lembut)}.lepas .waktu{font-size:15px}
+.ganti{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 10px 10px 16px;border-radius:8px;background:var(--panel)}
+.ganti .pilihan button{background:var(--bg)}.ganti .pilihan [aria-pressed=true]{background:var(--kuat)}
+#ganti{display:grid;gap:12px}
+#ganti li{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#ganti li>div:first-child{flex:1 1 230px;padding:10px 16px;border-radius:8px;background:var(--w);color:#08272d}
+#ganti li>div:first-child b{display:block;font:600 20px/1.3 "Reem Kufi",sans-serif}#ganti span{font-size:15px}
+#ganti .ganti{flex:3 1 340px}
+dialog:has(#b-waktu){width:min(640px,calc(100vw - 32px))}
+#b-waktu{max-height:min(44vh,420px);scroll-padding-top:56px;overflow-y:auto;padding:4px;margin:4px -4px 0}
+#b-waktu h3{position:sticky;top:-4px;z-index:1;background:var(--bg);font-size:18px;padding:10px 0 8px}
+#b-waktu div{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+#b-waktu label{position:relative;margin:0;display:grid;font-weight:500}
+#b-waktu input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+#b-waktu span{display:grid;align-content:center;min-height:52px;padding:6px 12px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--garis)}
+#b-waktu small{line-height:1.25}
+#b-waktu input:hover+span{background:var(--panel)}
+#b-waktu input:checked+span{background:var(--kuat);color:var(--atas-kuat);box-shadow:none;font-weight:600}
+#b-waktu input:focus-visible+span{outline:3px solid var(--delima);outline-offset:1px}
+#b-waktu input:disabled{cursor:not-allowed}
+#b-waktu input:disabled+span{background:var(--panel);color:var(--lembut);box-shadow:none}
+
 /* Halaman Jadual */
 header.pendek{padding-bottom:32px}
 #tapis{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}

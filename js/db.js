@@ -14,12 +14,13 @@ const DB = (() => {
 
   // Ralat Supabase ditukar kepada ayat yang boleh difahami guru
   const ayat = e => {
+    if (e.code === '23505' && /rekod_ganti_waktu/.test(e.message)) return 'Ada kelas lain waktu ini. Pilih waktu lain.';
     if (e.code === '23505') return /nama/.test(e.message) ? 'Nama itu sudah ada dalam senarai murid.' : 'Murid ini sudah ada kelas pada hari itu.';
     if (e.code === '23514') return 'Maklumat itu tidak sah. Semak nama, waktu, muka surat atau panjang catatan.';
     if (e.code === '23503') return 'Murid itu sudah dipadam. Muat semula halaman.';
     if (e.code === '42501' || e.code === 'KOSONG' || /^PGRST30/.test(e.code || '')) return 'Perubahan tidak disimpan. Log masuk semula sebagai guru, atau muat semula halaman.';
     if (e.code === 'PGRST205') return 'Jadual data belum disediakan. Jalankan database/1-sediakan.sql dalam Supabase.';
-    if (e.code === '42703' || e.code === 'PGRST204') return 'Ruangan baharu belum disediakan. Jalankan database/3-muka-surat.sql dan database/4-catatan.sql dalam Supabase.';
+    if (e.code === '42703' || e.code === 'PGRST204') return 'Ruangan baharu belum disediakan. Jalankan database/3-muka-surat.sql, database/4-catatan.sql dan database/5-ganti.sql dalam Supabase.';
     return 'Pangkalan data tidak dapat dihubungi. Semak internet, atau buka Supabase untuk melihat sama ada projek sedang dijeda.';
   };
   const semak = ({ data, error }) => {
@@ -47,14 +48,15 @@ const DB = (() => {
         klien.from('murid').select('id,nama,warna').order('id'),
         klien.from('jadual').select('id,murid_id,hari,mula,tamat').order('mula'),
         guru ? klien.from('tahap').select('murid_id,modul,tahap').in('modul', ['iqra', 'quran']) : { data: [] },
-        guru ? klien.from('rekod').select('murid_id,tarikh,hadir,catatan,modul,tahap,muka').order('tarikh', { ascending: false }).limit(1000) : { data: [] }
+        guru ? klien.from('rekod').select('murid_id,tarikh,slot,hadir,hadir_pada,catatan,catatan_pada,modul,tahap,muka,ganti,ganti_tarikh,ganti_slot').order('tarikh', { ascending: false }).limit(1000) : { data: [] }
       ])).map(semak);
       const ikut = new Map(tahap.map(t => [t.murid_id, t]));
       return {
         guru,
         murid: murid.map(m => ({ id: String(m.id), nama: m.nama, warna: m.warna, modul: ikut.get(m.id)?.modul || '', tahap: ikut.get(m.id)?.tahap || 0 })),
         jadual: jadual.map(j => ({ id: String(j.id), murid: String(j.murid_id), hari: j.hari, mula: jam(j.mula), tamat: jam(j.tamat) })),
-        rekod: rekod.map(r => ({ murid: String(r.murid_id), tarikh: r.tarikh, hadir: r.hadir, catatan: r.catatan, modul: r.modul, tahap: r.tahap, muka: r.muka }))
+        rekod: rekod.map(r => ({ murid: String(r.murid_id), tarikh: r.tarikh, slot: r.slot, hadir: r.hadir, hadirPada: r.hadir_pada, catatan: r.catatan, catatanPada: r.catatan_pada, modul: r.modul, tahap: r.tahap, muka: r.muka,
+          ganti: r.ganti, gantiTarikh: r.ganti_tarikh, gantiSlot: r.ganti_slot }))
       };
     },
 
@@ -80,9 +82,14 @@ const DB = (() => {
     },
     async padamKelas(id) { mestiAda(await klien.from('jadual').delete().eq('id', id).select('id')); },
     // hadir: true, false (tidak hadir) atau null (belum ditanda)
-    async simpanRekod(murid, tarikh, r) {
-      if (r.hadir !== null || r.catatan || r.modul) mestiAda(await klien.from('rekod').upsert({ murid_id: murid, tarikh, hadir: r.hadir, catatan: r.catatan, modul: r.modul, tahap: r.tahap, muka: r.muka }).select('murid_id'));
-      else mestiAda(await klien.from('rekod').delete().eq('murid_id', murid).eq('tarikh', tarikh).select('murid_id'));
+    // r.slot kosong untuk kelas mingguan, atau waktu mula untuk kelas ganti
+    async simpanRekod(r) {
+      const { murid, tarikh, slot } = r;
+      if (r.hadir !== null || r.catatan || r.modul) mestiAda(await klien.from('rekod').upsert({
+        murid_id: murid, tarikh, slot, hadir: r.hadir, hadir_pada: r.hadirPada, catatan: r.catatan, catatan_pada: r.catatanPada,
+        modul: r.modul, tahap: r.tahap, muka: r.muka, ganti: r.ganti, ganti_tarikh: r.gantiTarikh, ganti_slot: r.gantiSlot
+      }).select('murid_id'));
+      else mestiAda(await klien.from('rekod').delete().eq('murid_id', murid).eq('tarikh', tarikh).eq('slot', slot).select('murid_id'));
     }
   };
 })();
